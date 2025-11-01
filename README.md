@@ -1,1 +1,216 @@
-# laravel-module-manager
+# Laravel Module Manager
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-blue.svg)](https://www.php.net/)
+[![Laravel Version](https://img.shields.io/badge/laravel-%3E%3D8.0-red.svg)](https://laravel.com/)
+
+A comprehensive Laravel package that provides a complete module management system for Laravel applications. Create, manage, install, activate/deactivate, and organize modules within your Laravel application using a modular architecture pattern.
+
+## ✨ Features
+
+- 🚀 **Module Scaffolding** - Generate complete module structures with Artisan commands
+- 📦 **Module Lifecycle** - Install, activate, deactivate, and uninstall modules
+- 🔄 **Auto-Discovery** - Automatic module detection and registration
+- 🗄️ **Database Management** - Track modules with migrations support
+- 🌍 **Multi-Language** - Built-in internationalization support
+- 🔐 **Admin API** - RESTful API for module management
+- 🏗️ **Repository Pattern** - Clean architecture with Admin/Client separation
+- 🧪 **Testing Ready** - Built-in test structure and support
+- 🎯 **Event System** - Hooks for module lifecycle events
+
+## 📋 Requirements
+
+- PHP 7.4+ (PHP 8.0+ recommended)
+- Laravel 8.0+
+- Composer
+- ZipArchive PHP extension
+- Database (MySQL, PostgreSQL, SQLite, etc.)
+
+## 📦 Installation
+
+### Via Composer
+
+```bash
+composer require kashefy/laravel-module-manager
+```
+
+### Manual Installation
+
+1. Clone or download this repository
+2. Copy to your Laravel project
+3. Add to `composer.json` autoload:
+```json
+{
+    "autoload": {
+        "psr-4": {
+            "Kashefy\\Modules\\ModuleManagement\\": "path/to/ModuleManagement/src/"
+        }
+    }
+}
+```
+4. Run `composer dump-autoload`
+
+## 🔧 Setup
+
+### 1. Register Service Provider
+
+Add to `config/app.php`:
+
+```php
+'providers' => [
+    // ...
+    Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider::class,
+],
+```
+
+### 2. Run Migrations
+
+```bash
+php artisan migrate
+```
+
+### 3. Create Required Directories
+
+```bash
+mkdir -p modules
+mkdir -p install
+```
+
+### 4. Create Application Traits
+
+This package requires application-specific traits. Create:
+
+**`app/Traits/Api/v1/Responsible.php`** - For API responses
+**`app/Traits/Api/v1/ResponseExceptionError.php`** - For error handling
+
+See [INSTALLATION.md](INSTALLATION.md) for detailed trait implementations.
+
+### 5. Configure Global Settings
+
+Create `config/globals.php`:
+
+```php
+<?php
+
+return [
+    'NAMESPACE_SEPARATOR' => '\\',
+    'api_version' => 'v1',
+];
+```
+
+### 6. Set Up Authentication
+
+Configure admin authentication guard in `config/auth.php` and ensure middleware is set up.
+
+📖 **For detailed installation instructions, see [INSTALLATION.md](INSTALLATION.md)**
+
+## 🚀 Quick Start
+
+### Create Your First Module
+
+```bash
+php artisan module:make BlogModule
+```
+
+This will generate a complete module structure in `modules/BlogModule/` with:
+- Controllers (Admin & Client)
+- Repositories
+- Services
+- Routes
+- Migrations
+- Tests
+- Translations
+- And more!
+
+### Manage Modules via API
+
+```bash
+# List all modules
+GET /{locale}/api/v1/admin/auth/modules/
+
+# Activate a module
+POST /{locale}/api/v1/admin/auth/modules/active/{slug}
+
+# Install a module from ZIP
+POST /{locale}/api/v1/admin/auth/modules/install/{name}
+```
+
+## 📚 Available Commands
+
+| Command | Description |
+|---------|-------------|
+| `php artisan module:make {name}` | Create a new module with full structure |
+| `php artisan module:rename {old} {new}` | Rename an existing module |
+| `php artisan module:table-migrate {module}` | Run migrations for a specific module |
+| `php artisan module:table-drop {module}` | Rollback migrations for a module |
+
+## 🏗️ Module Structure
+
+Generated modules follow this structure:
+
+```
+modules/
+└── YourModule/
+    ├── src/
+    │   ├── config/
+    │   ├── Controllers/
+    │   │   └── api/v1/
+    │   │       ├── Admin/
+    │   │       └── Client/
+    │   ├── Repositories/
+    │   │   ├── Admin/
+    │   │   ├── Client/
+    │   │   └── Eloquent/
+    │   ├── Services/
+    │   ├── Models/
+    │   ├── database/
+    │   │   ├── migrations/
+    │   │   └── seeders/
+    │   ├── routes/
+    │   ├── resources/
+    │   │   ├── lang/
+    │   │   └── views/
+    │   └── Providers/
+    └── tests/
+```
+
+## 🔌 API Endpoints
+
+All endpoints require admin authentication:
+
+- `GET /{locale}/api/v1/admin/auth/modules/` - List all modules
+- `GET /{locale}/api/v1/admin/auth/modules/single/{slug}` - Get module details
+- `POST /{locale}/api/v1/admin/auth/modules/active/{slug}` - Activate module
+- `POST /{locale}/api/v1/admin/auth/modules/inactive/{slug}` - Deactivate module
+- `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
+- `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
+
+## 🎯 Use Cases
+
+- **Multi-Tenant Applications** - Manage feature modules per tenant
+- **Plugin Systems** - Create a plugin marketplace
+- **Feature Flags** - Enable/disable features dynamically
+- **Modular Monolith** - Break large apps into manageable modules
+- **SaaS Applications** - Module-based subscription management
+
+## 📖 Documentation
+
+- [Installation Guide](INSTALLATION.md) - Detailed setup instructions
+- [Module Description](MODULE_DESCRIPTION.md) - Complete feature overview
+- [API Documentation](#) - API endpoint details (coming soon)
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📝 License
+
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## 🙏 Credits
+
+Developed with ❤️ for the Laravel community.
+
+---
+
+**Note**: This package is currently in active development. Some features may require additional configuration or custom traits in your Laravel application.
