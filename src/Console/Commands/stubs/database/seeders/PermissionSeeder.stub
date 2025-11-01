@@ -1,0 +1,30 @@
+<?php
+
+namespace $NAMESPACE_SEEDERS$;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+
+class PermissionSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     *
+     * @return void
+     */
+    public function run()
+    {
+        $permissions = [
+            '$MODULE_NAME$-create',
+            '$MODULE_NAME$-read',
+            '$MODULE_NAME$-update',
+            '$MODULE_NAME$-delete',
+            '$MODULE_NAME$-show',
+             // add some permissions
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::create(['name' => $permission, 'guard_name' => 'admin']);
+        }
+    }
+}

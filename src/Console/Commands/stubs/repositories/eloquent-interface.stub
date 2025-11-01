@@ -1,0 +1,9 @@
+<?php
+namespace $NAMESPACE_REPOSITORIES$;
+
+
+interface EloquentRepositoryInterface
+{
+
+
+}

@@ -1,0 +1,9 @@
+<?php
+
+return [
+    'enable' => true,
+    'package_name' => '$MODULE_NAME$ module',
+    'description' => '$MODULE_NAME$ module description',
+    'directory' => '$MODULE_DIR_NAME$',
+    'dependencies' => []
+];

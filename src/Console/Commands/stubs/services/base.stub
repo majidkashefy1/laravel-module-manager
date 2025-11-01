@@ -1,0 +1,29 @@
+<?php
+
+namespace $NAMESPACE_SERVICES$;
+
+use Illuminate\Support\Str;
+
+class BaseService
+{
+    public static function isActiveModule()
+    {
+
+    }
+
+    public static function getModuleDirName()
+    {
+        $dir = dirname(__DIR__, 2);
+        return array_reverse(explode(DIRECTORY_SEPARATOR, $dir))[0];
+    }
+
+    public static function storeConfigs($keys, $value)
+    {
+        config()->set(Str::lower(self::getModuleDirName()) . '.' . $keys, $value);
+    }
+
+    public static function getConfigs()
+    {
+        return config(Str::lower(self::getModuleDirName()));
+    }
+}

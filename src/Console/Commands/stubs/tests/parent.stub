@@ -1,0 +1,10 @@
+<?php
+
+namespace $NAMESPACE_TESTS$\Feature;
+
+use Kashefy\Modules\ModuleManagement\tests\ParentTestCase as ParentModuleManager;
+
+class ParentTestCase extends ParentModuleManager
+{
+
+}

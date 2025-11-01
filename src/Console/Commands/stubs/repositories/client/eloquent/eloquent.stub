@@ -1,0 +1,12 @@
+<?php
+
+namespace $NAMESPACE_REPOSITORIES$\Client\Eloquent;
+
+use $NAMESPACE_REPOSITORIES$\Client\BaseModuleRepositoryInterface;
+use $NAMESPACE_REPOSITORIES$\Eloquent\BaseRepository;
+
+class BaseModuleRepository extends BaseRepository implements BaseModuleRepositoryInterface
+{
+
+
+}

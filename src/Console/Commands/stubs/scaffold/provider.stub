@@ -1,0 +1,91 @@
+<?php
+
+namespace $NAMESPACE_SERVICE_PROVIDER$;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\BaseModuleRepositoryInterface as AdminBaseModuleRepositoryInterface;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\Eloquent\BaseModuleRepository as AdminBaseModuleRepository;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Client\BaseModuleRepositoryInterface;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Client\Eloquent\BaseModuleRepository;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Eloquent\BaseRepository;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\EloquentRepositoryInterface;
+use Kashefy\Modules\$MODULE_DIR_NAME$\src\Services\BaseService;
+
+class BaseServiceProvider extends ServiceProvider
+{
+    protected $namespace;
+    protected $moduleDirName= '$MODULE_DIR_NAME$';
+
+    private static array $clientBinds = [
+        [BaseModuleRepositoryInterface::class => BaseModuleRepository::class],
+    ];
+
+    private static array $adminBinds = [
+        [AdminBaseModuleRepositoryInterface::class => AdminBaseModuleRepository::class],
+    ];
+
+    public function register()
+    {
+        $this->namespace = "Kashefy". config('globals.NAMESPACE_SEPARATOR') ."Modules". config('globals.NAMESPACE_SEPARATOR') ."$MODULE_DIR_NAME$". config('globals.NAMESPACE_SEPARATOR') ."src". config('globals.NAMESPACE_SEPARATOR') ."Http". config('globals.NAMESPACE_SEPARATOR') ."Controllers". config('globals.NAMESPACE_SEPARATOR') ."api";
+        $this->app->bind(EloquentRepositoryInterface::class, BaseRepository::class);
+
+        // bind repository
+        $this->clientBind();
+        $this->adminBind();
+    }
+
+    public function boot()
+    {
+        if (!$this->app->routesAreCached()) {
+            $this->getRoutes();
+        }
+        $this->loadMigrationsFrom(base_path('modules'.DIRECTORY_SEPARATOR.$this->moduleDirName.DIRECTORY_SEPARATOR.'src'.DIRECTORY_SEPARATOR.'database'.DIRECTORY_SEPARATOR.'migrations'));
+
+         $config = BaseService::getConfigs();
+         $this->registerTranslationFiles($config['directory']);
+         $this->registerViews($config['directory']);
+    }
+
+     private function registerTranslationFiles($module_dir)
+        {
+            $this->loadTranslationsFrom(PackageManagerProvider::getModuleTranslationDir($module_dir), PackageManagerProvider::getModuleLowerName($module_dir));
+        }
+
+    private function getRoutes(): void
+    {
+//            for users routes
+        Route::prefix('{locale}/api/' . config('globals.api_version'))
+            ->middleware('pcm')
+            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version') . config('globals.NAMESPACE_SEPARATOR') .'Client')
+            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('globals.api_version') . '/user-api.php'));
+
+        Route::prefix('{locale}/api/' . config('globals.api_version'))
+            ->middleware('pcm')
+            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version') . config('globals.NAMESPACE_SEPARATOR') .'Admin')
+            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('globals.api_version') . '/admin-api.php'));
+    }
+
+    // bind repositories
+    private function clientBind(): void
+    {
+        foreach (self::$clientBinds as $clientBind) {
+            $this->app->bind(array_key_first($clientBind), array_values($clientBind)[0]);
+        }
+    }
+
+    private function adminBind(): void
+    {
+        foreach (self::$adminBinds as $adminBind) {
+            $this->app->bind(array_key_first($adminBind), array_values($adminBind)[0]);
+        }
+    }
+
+    public function registerViews($module_dir)
+    {
+        $resource = PackageManagerProvider::getModuleResourceDir($this->moduleDirName);
+        $viewPath = ($resource . DIRECTORY_SEPARATOR . 'views');
+        $this->loadViewsFrom($viewPath, PackageManagerProvider::getModuleLowerName($module_dir));
+    }
+}

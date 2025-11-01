@@ -1,0 +1,9 @@
+<?php
+
+namespace $NAMESPACE_REPOSITORIES$\Admin;
+
+
+interface BaseModuleRepositoryInterface
+{
+
+}

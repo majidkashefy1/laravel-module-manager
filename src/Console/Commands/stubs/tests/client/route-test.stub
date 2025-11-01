@@ -1,0 +1,13 @@
+<?php
+
+namespace $NAMESPACE_TESTS$\Feature\Controllers\Client;
+
+use $NAMESPACE_TESTS$\Feature\ParentTestCase;
+
+class RouteTest extends ParentTestCase
+{
+    public function testModule()
+    {
+        $this->assertFileExists(base_path().DIRECTORY_SEPARATOR.'modules'.DIRECTORY_SEPARATOR.'$MODULE_NAME$', 'exist!');
+    }
+}
