@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
 use Kashefy\Modules\ModuleManagement\Repositories\Eloquent\BaseRepository;
 use Kashefy\Modules\ModuleManagement\Repositories\Eloquent\PackageManagerRepository;
 use Kashefy\Modules\ModuleManagement\Repositories\EloquentRepositoryInterface;
@@ -97,7 +98,7 @@ class ModuleManagerServiceProvider extends ServiceProvider
     {
 //            for users routes
         Route::prefix(config('modulemanager.routes.prefix'))
-            ->middleware(config('modulemanager.routes.middleware', []))
+            ->middleware(array_merge(config('modulemanager.routes.middleware', []), [SetLocaleFromRoute::class]))
             ->group(self::packagePath('routes/v1/api.php'));
     }
 

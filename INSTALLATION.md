@@ -176,6 +176,8 @@ Once installed, these endpoints should be available (if authenticated as admin):
 - `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
 - `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
 
+For `install/{name}`, the archive `base_path('install/{name}.zip')` must contain a single top-level `{name}/` folder. The module's migrations are run after extraction, and `uninstall` rolls back all of them before deleting the folder.
+
 ## Troubleshooting
 
 ### Issue: "Target class [pcm] does not exist" (or another middleware alias)

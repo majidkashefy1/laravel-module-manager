@@ -3,8 +3,7 @@
 namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class MigrateTableCommand extends Command
@@ -16,38 +15,25 @@ class MigrateTableCommand extends Command
      */
     protected $signature = 'module:table-migrate {module}';
 
-    protected $description = 'Migration module tables.';
-    private string $module;
-    private string $force;
-
-
-    public function __construct(Filesystem $filesystem)
-    {
-        parent::__construct();
-        $this->filesystem = $filesystem;
-    }
+    protected $description = 'Run the migrations of a module.';
 
     public function handle(): int
     {
-        $this->output->progressStart(10);
-        $success = true;
-        $this->module = $this->argument('module');
+        $module = (string) $this->argument('module');
 
-        $this->migrateTables();
-
-        $this->output->progressFinish();
-        return $success;
-    }
-
-    private function migrateTables(): void
-    {
-        $migrations = PackageManagerProvider::getModuleMigrations($this->module);
-        if (app()->runningUnitTests()) {
-            return;
+        if (!PackageManagerProvider::isValidModuleName($module)) {
+            $this->error('Invalid module name: ' . $module);
+            return self::FAILURE;
         }
-        foreach ($migrations as $migration) {
-            Artisan::call('migrate --path=' . DIRECTORY_SEPARATOR . 'modules/' . $this->module . '/src/database/migrations/' . $migration);
-        }
-    }
 
+        $path = PackageManagerProvider::getModuleMigrationDir($module);
+        if (!File::isDirectory($path)) {
+            $this->info('The module has no migrations.');
+            return self::SUCCESS;
+        }
+
+        $exitCode = $this->call('migrate', ['--path' => $path, '--realpath' => true, '--force' => true]);
+
+        return $exitCode === 0 ? self::SUCCESS : self::FAILURE;
+    }
 }

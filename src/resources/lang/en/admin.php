@@ -12,10 +12,12 @@ return
     'installmodule' => 'Module installed.',
     'cannotuninstall' => 'Unable to remove the module.',
     'erroruninstalled' => 'There is an error!',
-    'moduleuninstalledbyname' => 'The module was installed.',
+    'moduleuninstalledbyname' => 'The module was uninstalled.',
     'errorNetworkWithCurrency' => ':networks with :currency exist in the database.',
     'notExistModule' => 'This module does not exist.',
     'servererror' => 'Something went wrong. Please try again later.',
+    'invalidmodulename' => 'The module name may only contain letters, numbers, dashes and underscores.',
+    'invalidarchive' => 'The module archive is invalid.',
     'test' => 'yuyyu.',
     'auth' => [
         'details_get' => 'get detailsd.',

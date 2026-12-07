@@ -182,6 +182,10 @@ All endpoints require admin authentication:
 - `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
 - `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
 
+The `{locale}` segment sets the application locale for the request (for example `fa`, `en`, `es`). Unknown modules return `404`, invalid module names or archives return `422`.
+
+To install a module, place `<ModuleName>.zip` in `base_path('install')`. Every entry in the archive must be inside a top-level `<ModuleName>/` folder; archives with other paths are rejected.
+
 ## 🎯 Use Cases
 
 - **Multi-Tenant Applications** - Manage feature modules per tenant
@@ -195,6 +199,15 @@ All endpoints require admin authentication:
 - [Installation Guide](INSTALLATION.md) - Detailed setup instructions
 - [Module Description](MODULE_DESCRIPTION.md) - Complete feature overview
 - [API Documentation](#) - API endpoint details (coming soon)
+
+## 🧪 Running Tests
+
+The test suite uses Orchestra Testbench with an in-memory SQLite database:
+
+```bash
+composer install
+composer test
+```
 
 ## 🤝 Contributing
 

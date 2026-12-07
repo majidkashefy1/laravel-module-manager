@@ -4,7 +4,6 @@ namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
-use Kashefy\Modules\ModuleManagement\Models\Module;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class SettingServiceProvider extends ServiceProvider
@@ -18,13 +17,8 @@ class SettingServiceProvider extends ServiceProvider
 
     public function setToConfigFromDB(): void
     {
-        $settings = Module::query()->get()->toArray();
-        if (!$settings) {
-            return;
-        }
-
         // get config by module name
-        foreach ($settings as $module) {
+        foreach (PackageManagerProvider::moduleRecords()->toArray() as $module) {
             PackageManagerProvider::setModuleConfigByKey($module['directory'], 'enable', (bool)$module['status']);
             PackageManagerProvider::setModuleConfigByKey($module['directory'], 'description', $module['description']);
             PackageManagerProvider::setModuleConfigByKey($module['directory'], 'package_name', $module['name']);
