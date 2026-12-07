@@ -5,7 +5,7 @@
 Before installing this package, ensure you have:
 
 - **PHP 8.0+** (Laravel 13 needs PHP 8.3+)
-- **Laravel 8 to 13** (tested on Laravel 11, 12 and 13)
+- **Laravel 12 or 13** (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
 - **Composer** installed
 - **ZipArchive PHP extension** enabled
 - **Database** configured (MySQL, PostgreSQL, SQLite, etc.)
@@ -17,7 +17,7 @@ Before installing this package, ensure you have:
 If you're publishing this as a Composer package:
 
 ```bash
-composer require your-vendor/laravel-module-manager
+composer require kashefy/laravel-module-manager
 ```
 
 ### Method 2: Install as Local Package
@@ -139,6 +139,8 @@ Gate::define('manage-modules', fn ($user) => $user->is_admin);
 ```
 
 Guests get `401`, authenticated users without the ability get `403`.
+
+New module folders are activated as soon as they are discovered. In production, set `MODULES_AUTO_ACTIVATE=false` in `.env` so new modules stay inactive until an administrator activates them through the API. Modules that are already registered keep their state.
 
 To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
 

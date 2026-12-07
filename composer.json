@@ -12,10 +12,15 @@
         "plugin"
     ],
     "license": "MIT",
+    "homepage": "https://github.com/majidkashefy1/laravel-module-manager",
+    "support": {
+        "issues": "https://github.com/majidkashefy1/laravel-module-manager/issues",
+        "source": "https://github.com/majidkashefy1/laravel-module-manager"
+    },
     "authors": [
         {
-            "name": "Your Name",
-            "email": "your.email@example.com"
+            "name": "Majid Kashefy",
+            "email": "kashefymajid1992@gmail.com"
         }
     ],
     "require": {

@@ -540,7 +540,11 @@ class PackageManagerProvider
 
             $record = $records->get($slug);
             if ($record === null) {
-                Module::query()->create(['name' => $name, 'slug' => $slug] + $attributes);
+                Module::query()->create([
+                    'name' => $name,
+                    'slug' => $slug,
+                    'status' => config('modulemanager.auto_activate', true) ? '1' : '0',
+                ] + $attributes);
                 continue;
             }
 

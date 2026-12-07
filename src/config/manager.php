@@ -10,6 +10,13 @@ return [
     'psr-4' => 'Kashefy\\Modules\\',
 
     /*
+     * Whether a module found in the modules directory for the first time is
+     * activated right away. Set MODULES_AUTO_ACTIVATE=false to require an
+     * administrator to activate new modules through the API.
+     */
+    'auto_activate' => env('MODULES_AUTO_ACTIVATE', true),
+
+    /*
      * API version used for module routes and route folders.
      */
     'api_version' => 'v1',

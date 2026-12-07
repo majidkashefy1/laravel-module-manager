@@ -21,6 +21,38 @@ class ModuleRegistryTest extends TestCase
         $this->assertSame('blog module description', $module->description);
     }
 
+    public function test_new_modules_are_activated_by_default(): void
+    {
+        $this->makeModule('Blog');
+
+        PackageManagerProvider::registerModules();
+
+        $this->assertSame('1', (string) Module::query()->find('blog-module')->status);
+    }
+
+    public function test_new_modules_stay_inactive_when_auto_activation_is_off(): void
+    {
+        config()->set('modulemanager.auto_activate', false);
+        $this->makeModule('Blog');
+
+        PackageManagerProvider::registerModules();
+
+        $this->assertSame('0', (string) Module::query()->find('blog-module')->status);
+        $this->assertSame([], PackageManagerProvider::detectActivatedModules());
+    }
+
+    public function test_auto_activation_does_not_change_existing_modules(): void
+    {
+        $this->makeModule('Blog');
+        PackageManagerProvider::registerModules();
+
+        config()->set('modulemanager.auto_activate', false);
+        $this->makeModule('Blog', ['description' => 'changed']);
+        PackageManagerProvider::registerModules();
+
+        $this->assertSame('1', (string) Module::query()->find('blog-module')->status);
+    }
+
     public function test_registering_unchanged_modules_does_not_write(): void
     {
         $this->makeModule('Blog');

@@ -22,7 +22,7 @@ A comprehensive Laravel package that provides a complete module management syste
 ## 📋 Requirements
 
 - PHP 8.0+ (Laravel 13 needs PHP 8.3+)
-- Laravel 8 to 13 (tested on Laravel 11, 12 and 13)
+- Laravel 12 or 13 (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
 - Composer
 - ZipArchive PHP extension
 - Database (MySQL, PostgreSQL, SQLite, etc.)
@@ -123,6 +123,8 @@ Gate::define('manage-modules', fn ($user) => $user->is_admin);
 ```
 
 Guests get `401`, authenticated users without the ability get `403`.
+
+New module folders are activated as soon as they are discovered. In production, set `MODULES_AUTO_ACTIVATE=false` in `.env` so new modules stay inactive until an administrator activates them through the API. Modules that are already registered keep their state.
 
 To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
 
@@ -250,12 +252,8 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📝 License
 
-This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the [MIT license](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## 🙏 Credits
 
-Developed with ❤️ for the Laravel community.
-
----
-
-**Note**: This package is currently in active development. Some features may require additional configuration or custom traits in your Laravel application.
+Developed by [Majid Kashefy](https://github.com/majidkashefy1) with ❤️ for the Laravel community.
