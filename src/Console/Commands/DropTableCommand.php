@@ -1,54 +1,42 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Console\Commands;
+namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Artisan;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Illuminate\Support\Facades\File;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class DropTableCommand extends Command
 {
     /**
      * The console command name.
+     * --force is accepted for backwards compatibility; the rollback always runs non-interactively.
      *
      * @var string
      */
     protected $signature = 'module:table-drop {module} {--force}';
 
-    protected $description = 'Drop module tables.';
-    protected string $module;
-    private string $force;
-    protected Filesystem $filesystem;
-
-
-    public function __construct(Filesystem $filesystem)
-    {
-        parent::__construct();
-        $this->filesystem = $filesystem;
-    }
+    protected $description = 'Roll back every migration of a module.';
 
     public function handle(): int
     {
-        $this->output->progressStart(10);
-        $success = true;
-        $this->module = $this->argument('module');
+        $module = (string) $this->argument('module');
 
-        $this->dropTables();
-
-        $this->output->progressFinish();
-        return $success;
-    }
-
-    private function dropTables(): void
-    {
-        $migrations = PackageManagerProvider::getModuleMigrations($this->module);
-        if (app()->runningUnitTests()) {
-            return;
+        if (!PackageManagerProvider::isValidModuleName($module)) {
+            $this->error('Invalid module name: ' . $module);
+            return self::FAILURE;
         }
-        foreach ($migrations as $migration) {
-            Artisan::call('migrate:rollback --path=' . DIRECTORY_SEPARATOR . 'modules/' . $this->module . '/src/database/migrations/' . $migration);
-        }
-    }
 
+        $path = PackageManagerProvider::getModuleMigrationDir($module);
+        if (!File::isDirectory($path)) {
+            $this->info('The module has no migrations.');
+            return self::SUCCESS;
+        }
+
+        // migrate:reset rolls back every batch that ran migrations from this path,
+        // migrate:rollback would only undo the latest batch.
+        $exitCode = $this->call('migrate:reset', ['--path' => $path, '--realpath' => true, '--force' => true]);
+
+        return $exitCode === 0 ? self::SUCCESS : self::FAILURE;
+    }
 }

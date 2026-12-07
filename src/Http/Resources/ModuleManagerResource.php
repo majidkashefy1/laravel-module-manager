@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Http\Resources;
+namespace Kashefy\Modules\ModuleManagement\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 

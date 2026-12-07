@@ -1,10 +1,10 @@
 <?php
-namespace Kashefy\Modules\ModuleManagement\src\Repositories\Eloquent;
+namespace Kashefy\Modules\ModuleManagement\Repositories\Eloquent;
 
-use App\Traits\Api\v1\ResponseExceptionError;
-use App\Traits\Api\v1\Responsible;
+use Kashefy\Modules\ModuleManagement\Traits\ResponseExceptionError;
+use Kashefy\Modules\ModuleManagement\Traits\Responsible;
 use Illuminate\Database\Eloquent\Model;
-use Kashefy\Modules\ModuleManagement\src\Repositories\EloquentRepositoryInterface;
+use Kashefy\Modules\ModuleManagement\Repositories\EloquentRepositoryInterface;
 
 class BaseRepository implements EloquentRepositoryInterface
 {
@@ -27,15 +27,5 @@ class BaseRepository implements EloquentRepositoryInterface
     public function setModel(Model $model)
     {
         $this->model = $model;
-    }
-
-    public function search(int $id): Model
-    {
-        // TODO: Implement search() method.
-    }
-
-    public function setCreate($data)
-    {
-        // TODO: Implement setCreate() method.
     }
 }

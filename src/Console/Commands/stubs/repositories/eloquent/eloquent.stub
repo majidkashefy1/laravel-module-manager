@@ -1,8 +1,8 @@
 <?php
 namespace $NAMESPACE_REPOSITORIES$\Eloquent;
 
-use App\Traits\Api\v1\ResponseExceptionError;
-use App\Traits\Api\v1\Responsible;
+use Kashefy\Modules\ModuleManagement\Traits\ResponseExceptionError;
+use Kashefy\Modules\ModuleManagement\Traits\Responsible;
 use Illuminate\Database\Eloquent\Model;
 use $NAMESPACE_REPOSITORIES$\EloquentRepositoryInterface;
 

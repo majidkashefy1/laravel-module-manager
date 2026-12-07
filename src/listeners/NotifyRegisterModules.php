@@ -1,12 +1,12 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\listeners;
+namespace Kashefy\Modules\ModuleManagement\listeners;
 
-use App\Traits\Api\v1\ResponseExceptionError;
-use App\Traits\Api\v1\Responsible;
+use Kashefy\Modules\ModuleManagement\Traits\ResponseExceptionError;
+use Kashefy\Modules\ModuleManagement\Traits\Responsible;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
-use Kashefy\Modules\ModuleManagement\src\events\ModuleRegistered;
+use Kashefy\Modules\ModuleManagement\events\ModuleRegistered;
 
 class NotifyRegisterModules
 {

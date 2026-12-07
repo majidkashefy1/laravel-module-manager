@@ -1,55 +1,29 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Providers;
+namespace Kashefy\Modules\ModuleManagement\Providers;
 
-use App\Events\AcceptDeposit;
-use App\Events\LoggedIn;
-use App\Events\LoggedOut;
-use App\Events\RejectDeposit;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Kashefy\Modules\DepositWire\src\listeners\RemoveUserBankSession;
-use Kashefy\Modules\InitialDepositModule\src\listeners\InitialDepositInsert;
-use Kashefy\Modules\ModuleManagement\src\events\ModuleRegistered;
-use Kashefy\Modules\ModuleManagement\src\listeners\NotifyRegisterModules;
-use Kashefy\Modules\TicketModule\src\listeners\TestListener;
+use Kashefy\Modules\ModuleManagement\events\ModuleRegistered;
+use Kashefy\Modules\ModuleManagement\listeners\NotifyRegisterModules;
 
 class EventServiceProvider extends ServiceProvider
 {
     /**
-     * The event listener mappings for the application.
+     * The event listener mappings for the package.
      *
      * @var array
      */
     protected $listen = [
         ModuleRegistered::class => [
-            NotifyRegisterModules::class
-        ],
-        LoggedIn::class=>[
-//            TestListener::class
-        ],
-        LoggedOut::class=>[
-            RemoveUserBankSession::class,
-        ],
-        AcceptDeposit::class=>[
-           InitialDepositInsert::class
-        ],
-        RejectDeposit::class=>[
-           //
+            NotifyRegisterModules::class,
         ],
     ];
 
     /**
-     * Register any Events for your application.
-     *
-     * @return void
+     * Discovery would scan the host application's listeners a second time.
      */
-    public function boot()
-    {
-
-    }
-
     public function shouldDiscoverEvents()
     {
-        return true;
+        return false;
     }
 }

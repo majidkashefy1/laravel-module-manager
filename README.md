@@ -1,7 +1,8 @@
 # Laravel Module Manager
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-blue.svg)](https://www.php.net/)
+[![tests](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml/badge.svg)](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.0-blue.svg)](https://www.php.net/)
 [![Laravel Version](https://img.shields.io/badge/laravel-%3E%3D8.0-red.svg)](https://laravel.com/)
 
 A comprehensive Laravel package that provides a complete module management system for Laravel applications. Create, manage, install, activate/deactivate, and organize modules within your Laravel application using a modular architecture pattern.
@@ -20,8 +21,8 @@ A comprehensive Laravel package that provides a complete module management syste
 
 ## 📋 Requirements
 
-- PHP 7.4+ (PHP 8.0+ recommended)
-- Laravel 8.0+
+- PHP 8.0+ (Laravel 13 needs PHP 8.3+)
+- Laravel 8 to 13 (tested on Laravel 11, 12 and 13)
 - Composer
 - ZipArchive PHP extension
 - Database (MySQL, PostgreSQL, SQLite, etc.)
@@ -59,7 +60,7 @@ Add to `config/app.php`:
 ```php
 'providers' => [
     // ...
-    Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider::class,
+    Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider::class,
 ],
 ```
 
@@ -76,31 +77,62 @@ mkdir -p modules
 mkdir -p install
 ```
 
-### 4. Create Application Traits
+Then let Composer autoload the modules. Generated modules use the namespace `Kashefy\Modules\{Module}\src\...`, so add this to your application's `composer.json` and run `composer dump-autoload`:
 
-This package requires application-specific traits. Create:
-
-**`app/Traits/Api/v1/Responsible.php`** - For API responses
-**`app/Traits/Api/v1/ResponseExceptionError.php`** - For error handling
-
-See [INSTALLATION.md](INSTALLATION.md) for detailed trait implementations.
-
-### 5. Configure Global Settings
-
-Create `config/globals.php`:
-
-```php
-<?php
-
-return [
-    'NAMESPACE_SEPARATOR' => '\\',
-    'api_version' => 'v1',
-];
+```json
+"autoload": {
+    "psr-4": {
+        "App\\": "app/",
+        "Kashefy\\Modules\\": "modules/"
+    }
+}
 ```
 
-### 6. Set Up Authentication
+Run `composer dump-autoload` again after creating or installing a module.
 
-Configure admin authentication guard in `config/auth.php` and ensure middleware is set up.
+### 4. Configure Route Middleware
+
+Publish the config and make sure every middleware alias it lists exists in your application:
+
+```bash
+php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider" --tag="config"
+```
+
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['api', 'auth:sanctum'],
+    'ability' => 'manage-modules',
+],
+
+'module_routes' => [
+    'middleware' => ['pcm'],                  // all routes of generated modules
+    'admin_middleware' => ['api', 'admin'],   // their admin-api.php routes
+    'client_middleware' => ['api', 'client'], // their user-api.php routes
+],
+```
+
+### 5. Set Up Authentication
+
+By default the module manager API requires an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('manage-modules', fn ($user) => $user->is_admin);
+```
+
+Guests get `401`, authenticated users without the ability get `403`.
+
+To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
+
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'ability' => null,
+],
+```
 
 📖 **For detailed installation instructions, see [INSTALLATION.md](INSTALLATION.md)**
 
@@ -185,6 +217,10 @@ All endpoints require admin authentication:
 - `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
 - `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
 
+The `{locale}` segment sets the application locale for the request (for example `fa`, `en`, `es`). Unknown modules return `404`, invalid module names or archives return `422`.
+
+To install a module, place `<ModuleName>.zip` in `base_path('install')`. Every entry in the archive must be inside a top-level `<ModuleName>/` folder; archives with other paths are rejected.
+
 ## 🎯 Use Cases
 
 - **Multi-Tenant Applications** - Manage feature modules per tenant
@@ -198,6 +234,15 @@ All endpoints require admin authentication:
 - [Installation Guide](INSTALLATION.md) - Detailed setup instructions
 - [Module Description](MODULE_DESCRIPTION.md) - Complete feature overview
 - [API Documentation](#) - API endpoint details (coming soon)
+
+## 🧪 Running Tests
+
+The test suite uses Orchestra Testbench with an in-memory SQLite database:
+
+```bash
+composer install
+composer test
+```
 
 ## 🤝 Contributing
 

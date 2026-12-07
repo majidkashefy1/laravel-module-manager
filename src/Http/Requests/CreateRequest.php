@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Http\Requests;
+namespace Kashefy\Modules\ModuleManagement\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

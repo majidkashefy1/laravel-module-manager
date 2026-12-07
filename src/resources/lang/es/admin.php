@@ -11,7 +11,10 @@ return [
     'installmodule' => 'Módulo instalado.',
     'cannotuninstall' => 'No se pudo eliminar el módulo.',
     'erroruninstalled' => '¡Hay un error!',
-    'moduleuninstalledbyname' => 'El módulo fue instalado.',
+    'moduleuninstalledbyname' => 'El módulo fue desinstalado.',
     'errorNetworkWithCurrency' => ':redes con :moneda existen en la base de datos.',
     'notExistModule' => 'Este módulo no existe.',
+    'servererror' => 'Algo salió mal. Por favor, inténtelo de nuevo más tarde.',
+    'invalidmodulename' => 'El nombre del módulo solo puede contener letras, números, guiones y guiones bajos.',
+    'invalidarchive' => 'El archivo del módulo no es válido.',
 ];

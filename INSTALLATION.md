@@ -4,8 +4,8 @@
 
 Before installing this package, ensure you have:
 
-- **PHP 7.4+** (PHP 8.0+ recommended)
-- **Laravel Framework** (version depends on your Laravel installation)
+- **PHP 8.0+** (Laravel 13 needs PHP 8.3+)
+- **Laravel 8 to 13** (tested on Laravel 11, 12 and 13)
 - **Composer** installed
 - **ZipArchive PHP extension** enabled
 - **Database** configured (MySQL, PostgreSQL, SQLite, etc.)
@@ -57,7 +57,7 @@ Add the service provider to `config/app.php`:
 ```php
 'providers' => [
     // ... other providers
-    Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider::class,
+    Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider::class,
 ],
 ```
 
@@ -66,7 +66,7 @@ Add the service provider to `config/app.php`:
 If you want to customize the configuration:
 
 ```bash
-php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider" --tag="config"
+php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider" --tag="config"
 ```
 
 ### Step 3: Run Migrations
@@ -82,89 +82,27 @@ Or manually run the migration:
 php artisan migrate --path=src/database/migrations/2021_09_29_101848_create_modules_table.php
 ```
 
-### Step 4: Create Required Application Traits
+### Step 4: Configure Route Middleware
 
-This package depends on application-specific traits. Create these in your Laravel application:
-
-#### Create `app/Traits/Api/v1/Responsible.php`:
+The package no longer needs any classes or config files from your application. The only thing to check is the middleware used by the routes. The defaults in `config/modulemanager.php` (publish it in Step 2) are:
 
 ```php
-<?php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['api', 'auth:sanctum'],
+    'ability' => 'manage-modules',
+],
 
-namespace App\Traits\Api\v1;
-
-use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
-
-trait Responsible
-{
-    public function success(string $message, $data = [], int $statusCode = Response::HTTP_OK): JsonResponse
-    {
-        return response()->json([
-            'status' => true,
-            'message' => $message,
-            'data' => $data,
-        ], $statusCode);
-    }
-
-    public function error(string $message, int $statusCode = Response::HTTP_BAD_REQUEST, $error = true, $code = 0, $data = []): JsonResponse
-    {
-        return response()->json([
-            'status' => false,
-            'error' => $error,
-            'message' => $message,
-            'code' => $code,
-            'data' => $data,
-        ], $statusCode);
-    }
-}
+'module_routes' => [
+    'middleware' => ['pcm'],                  // all routes of generated modules
+    'admin_middleware' => ['api', 'admin'],   // their admin-api.php routes
+    'client_middleware' => ['api', 'client'], // their user-api.php routes
+],
 ```
 
-#### Create `app/Traits/Api/v1/ResponseExceptionError.php`:
+`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Only active modules have their service provider and routes loaded. Every alias listed must exist in your application, so remove or replace the ones you don't have. Authentication for the API is covered in Step 6.
 
-```php
-<?php
-
-namespace App\Traits\Api\v1;
-
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\Response;
-
-trait ResponseExceptionError
-{
-    public static function handleError(\Exception $e): JsonResponse
-    {
-        Log::error($e->getMessage(), [
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-            'trace' => $e->getTraceAsString()
-        ]);
-
-        return response()->json([
-            'status' => false,
-            'error' => true,
-            'message' => 'An error occurred',
-            'code' => $e->getCode() ?: Response::HTTP_INTERNAL_SERVER_ERROR,
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-```
-
-### Step 5: Configure Global Settings
-
-Add these configuration values to your `config/globals.php` or create the file:
-
-```php
-<?php
-
-return [
-    'NAMESPACE_SEPARATOR' => '\\',
-    'api_version' => 'v1',
-];
-```
-
-### Step 6: Create Required Directories
+### Step 5: Create Required Directories
 
 Create the modules directory in your project root:
 
@@ -177,27 +115,42 @@ Or manually:
 - Create `modules/` directory in `base_path()`
 - Create `install/` directory in `base_path()` (for installing modules from ZIP)
 
-### Step 7: Set Up Authentication Middleware
+Then let Composer autoload the modules. Generated modules use the namespace `Kashefy\Modules\{Module}\src\...`, so add this to your application's `composer.json` and run `composer dump-autoload`:
 
-The package uses `auth:admin` middleware. Ensure you have:
+```json
+"autoload": {
+    "psr-4": {
+        "App\\": "app/",
+        "Kashefy\\Modules\\": "modules/"
+    }
+}
+```
 
-1. An admin guard configured in `config/auth.php`:
+Run `composer dump-autoload` again after creating or installing a module.
+
+### Step 6: Set Up Authentication
+
+By default the module manager API requires an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
 
 ```php
-'guards' => [
-    // ... other guards
-    'admin' => [
-        'driver' => 'sanctum', // or 'session', 'jwt', etc.
-        'provider' => 'admins',
-    ],
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('manage-modules', fn ($user) => $user->is_admin);
+```
+
+Guests get `401`, authenticated users without the ability get `403`.
+
+To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
+
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'ability' => null,
 ],
 ```
 
-2. Middleware alias `pcm` (check what this middleware does in your app, or create a simple one)
-
-3. Or modify the routes in `src/routes/v1/api.php` to use your authentication middleware
-
-### Step 8: (Optional) Install Dependencies
+### Step 7: (Optional) Install Dependencies
 
 If you're using permission management:
 
@@ -245,19 +198,21 @@ Once installed, these endpoints should be available (if authenticated as admin):
 - `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
 - `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
 
+For `install/{name}`, the archive `base_path('install/{name}.zip')` must contain a single top-level `{name}/` folder. The module's migrations are run after extraction, and `uninstall` rolls back all of them before deleting the folder.
+
 ## Troubleshooting
 
-### Issue: "Class App\Traits\Api\v1\Responsible not found"
+### Issue: The module manager API returns 401 or 403
 
-**Solution**: Create the traits as described in Step 4.
+**Solution**: `401` means the request is not authenticated for the configured middleware (`auth:sanctum` by default). `403` means the user lacks the `manage-modules` ability: define it with `Gate::define()`, or set `routes.ability` to `null` (Step 6).
 
-### Issue: "config('globals.NAMESPACE_SEPARATOR') returns null"
+### Issue: "Auth guard [sanctum] is not defined"
 
-**Solution**: Create `config/globals.php` with the required configuration (Step 5).
+**Solution**: Install Sanctum with `php artisan install:api`, or replace `auth:sanctum` in `routes.middleware` with your own authentication middleware (Step 6).
 
-### Issue: "Middleware 'pcm' not found"
+### Issue: "Target class [pcm] does not exist" (or another middleware alias)
 
-**Solution**: Either create the middleware or update the routes file to use a different middleware.
+**Solution**: Publish the config and adjust `routes.middleware` and `module_routes.middleware` to aliases that exist in your application (Step 4).
 
 ### Issue: "Table 'modules' doesn't exist"
 
@@ -265,11 +220,11 @@ Once installed, these endpoints should be available (if authenticated as admin):
 
 ### Issue: "Directory modules doesn't exist"
 
-**Solution**: Create the `modules/` directory in your project root (Step 6).
+**Solution**: Create the `modules/` directory in your project root (Step 5).
 
 ## Next Steps
 
-1. **Customize Configuration**: Edit `src/config/manager.php` to match your needs
+1. **Customize Configuration**: Publish and edit `config/modulemanager.php` to match your needs
 2. **Create Your First Module**: Run `php artisan module:make YourModuleName`
 3. **Explore Generated Structure**: Check the `modules/YourModuleName/` directory
 4. **Test API Endpoints**: Use Postman or similar tools to test the module management API

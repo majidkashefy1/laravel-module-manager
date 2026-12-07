@@ -1,10 +1,11 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Console\Commands;
+namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Symfony\Component\Console\Input\InputArgument;
 
 class ModuleMakeCommand extends Command
@@ -26,9 +27,9 @@ class ModuleMakeCommand extends Command
     protected array $structures;
     protected array $replacements;
     protected string $moduleDirectory;
-    protected string $baseModuleDirectory;
+    protected string $stubsDirectory;
     protected array $files;
-    protected array $moduleDirNames;
+    protected array $moduleDirNames = [];
 
 
     public function __construct(Filesystem $filesystem)
@@ -39,37 +40,39 @@ class ModuleMakeCommand extends Command
 
     public function handle(): int
     {
-        $this->output->progressStart(10);
-        $names = [];
-        $success = true;
-        $message = '<<< completed >>>';
-
         if (!$this->confirm('do you want continue?', true)) {
             $this->error('bye');
-            return false;
-        }
-        if (empty($this->argument('name'))) {
-            $this->warn('<<< you forget to set name for module or modules >>>');
-            $names[] = $this->ask('What is your module name?');
-        } else {
-            $names = $this->argument('name');
+            return self::FAILURE;
         }
 
+        $names = $this->argument('name');
+        if (empty($names)) {
+            $this->warn('<<< you forget to set name for module or modules >>>');
+            $names = [$this->ask('What is your module name?')];
+        }
 
         $this->initParams($names);
+        $this->output->progressStart(count($this->moduleDirNames) * (count($this->files) + 2));
+
         foreach ($this->moduleDirNames as $moduleDirName) {
-            if ($this->checkForExistModule($moduleDirName)) {
-                $this->alert('the module is exists');
-                return false;
+            if (!PackageManagerProvider::isValidModuleName($moduleDirName)) {
+                $this->output->progressFinish();
+                $this->error('Invalid module name: ' . $moduleDirName);
+                return self::FAILURE;
             }
-//            make directories, file, and put contents into them
+            if ($this->checkForExistModule($moduleDirName)) {
+                $this->output->progressFinish();
+                $this->alert('the module is exists');
+                return self::FAILURE;
+            }
+            // make directories, file, and put contents into them
             $this->injectionModule($moduleDirName, $this->files);
         }
 
-
         $this->output->progressFinish();
-        $success ? $this->info($message) : $this->error($message);
-        return $success;
+        $this->info('<<< completed >>>');
+
+        return self::SUCCESS;
     }
 
     protected function makeFilesFromStubs($files, $moduleDirName)
@@ -106,16 +109,15 @@ class ModuleMakeCommand extends Command
     }
 
 
-//    replacement functions part
+    // replacement functions part
     public function getModuleNameReplacement($moduleDirName)
     {
-
         return Str::lower($moduleDirName);
     }
 
     public function getNamespaceServiceProviderReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Providers';
+        return $this->moduleNamespace($moduleName, 'src\\Providers');
     }
 
     public function getNamespaceReplacement()
@@ -125,17 +127,17 @@ class ModuleMakeCommand extends Command
 
     public function getNamespaceRepositoriesReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Repositories';
+        return $this->moduleNamespace($moduleName, 'src\\Repositories');
     }
 
     public function getNamespaceExceptionsReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Exceptions';
+        return $this->moduleNamespace($moduleName, 'src\\Exceptions');
     }
 
     public function getNamespaceSeedersReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'seeders';
+        return $this->moduleNamespace($moduleName, 'src\\database\\seeders');
     }
 
     public function getModuleDirNameReplacement($moduleDirName)
@@ -145,24 +147,30 @@ class ModuleMakeCommand extends Command
 
     public function getNamespaceServicesReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Services';
+        return $this->moduleNamespace($moduleName, 'src\\Services');
     }
 
-    public function getNamespaceTestSReplacement($moduleName)
+    public function getNamespaceTestsReplacement($moduleName)
     {
-        return $this->getNamespaceReplacement() . $moduleName . DIRECTORY_SEPARATOR . 'tests';
+        return $this->moduleNamespace($moduleName, 'tests');
     }
 
+    /**
+     * Build a PHP namespace for the module. Namespaces always use backslashes,
+     * whatever the operating system's directory separator is.
+     */
+    protected function moduleNamespace(string $moduleName, string $suffix): string
+    {
+        return rtrim($this->getNamespaceReplacement(), '\\') . '\\' . $moduleName . '\\' . $suffix;
+    }
 
     public function makeRecursiveDir($directories, $base_dir)
     {
         foreach ($directories as $key => $value) {
-            $newDir = $base_dir . DIRECTORY_SEPARATOR . $key . DIRECTORY_SEPARATOR;
-            if (!$this->filesystem->exists($base_dir . DIRECTORY_SEPARATOR . $key)) {
-                $this->filesystem->makeDirectory($base_dir . DIRECTORY_SEPARATOR . $key, recursive: true);
-            }
+            $dir = $base_dir . DIRECTORY_SEPARATOR . $key;
+            $this->filesystem->ensureDirectoryExists($dir);
             if (is_array($value)) {
-                $this->makeRecursiveDir($value, $newDir);
+                $this->makeRecursiveDir($value, $dir);
             }
         }
     }
@@ -174,37 +182,22 @@ class ModuleMakeCommand extends Command
         ];
     }
 
-    public function generateFiles()
-    {
-        foreach ($this->getFiles() as $stub => $file) {
-            $path = $this->module->getModulePath($this->getName()) . $file;
-
-            if (!$this->filesystem->isDirectory($dir = dirname($path))) {
-                $this->filesystem->makeDirectory($dir, 0775, true);
-            }
-
-            $this->filesystem->put($path, $this->getStubContents($stub));
-
-            $this->console->info("Created : {$path}");
-        }
-    }
-
     protected function makeFileFromStub(int|string $key, $moduleDirName, $file): void
     {
-        $this->output->progressAdvance();
-        $content = $this->filesystem->get($this->baseModuleDirectory . DIRECTORY_SEPARATOR . 'Console' . DIRECTORY_SEPARATOR . 'Commands' . DIRECTORY_SEPARATOR . 'stubs' . DIRECTORY_SEPARATOR . $key . '.stub');
-        $replaces = $this->getReplacement($key, $moduleDirName);
-        $newContent = $this->changeContent($replaces, $content, count($replaces));
+        $stub = $this->stubsDirectory . DIRECTORY_SEPARATOR . self::normalizePath($key) . '.stub';
+        $target = $this->moduleDirectory . DIRECTORY_SEPARATOR . $moduleDirName . DIRECTORY_SEPARATOR . self::normalizePath($file);
 
-        if (!$this->filesystem->exists($this->moduleDirectory . DIRECTORY_SEPARATOR . $moduleDirName . DIRECTORY_SEPARATOR . $file)) {
-            $this->filesystem->put($this->moduleDirectory . DIRECTORY_SEPARATOR . $moduleDirName . DIRECTORY_SEPARATOR . $file, $newContent);
+        $content = $this->changeContent($this->getReplacement($key, $moduleDirName), $this->filesystem->get($stub));
+
+        if (!$this->filesystem->exists($target)) {
+            $this->filesystem->ensureDirectoryExists(dirname($target));
+            $this->filesystem->put($target, $content);
         }
         $this->output->progressAdvance();
     }
 
     protected function injectionModule(mixed $moduleDirName, array $files): void
     {
-        $this->output->progressAdvance();
         $this->makeRecursiveDir($this->structures, $this->moduleDirectory . DIRECTORY_SEPARATOR . $moduleDirName);
         $this->output->progressAdvance();
         $this->makeFilesFromStubs($files, $moduleDirName);
@@ -218,14 +211,23 @@ class ModuleMakeCommand extends Command
 
     protected function initParams($names): void
     {
-        array_map(function ($moduleName) {
-            $this->moduleDirNames[] = Str::ucfirst(str_replace('-', '', $moduleName));
-        }, $names);
+        $this->moduleDirNames = array_map(
+            fn ($moduleName) => Str::ucfirst(str_replace('-', '', (string) $moduleName)),
+            $names
+        );
 
         $this->files = config('modulemanager.stubs.files');
         $this->structures = config('modulemanager.stubs.structures');
         $this->replacements = config('modulemanager.stubs.replacements');
-        $this->moduleDirectory = base_path('modules');
-        $this->baseModuleDirectory = base_path('modules\ModuleManagement\src');
+        $this->moduleDirectory = PackageManagerProvider::getModulesDir();
+        $this->stubsDirectory = config('modulemanager.stubs.path');
+    }
+
+    /**
+     * Stub keys and file paths may be written with / or \ in the config.
+     */
+    protected static function normalizePath(string $path): string
+    {
+        return str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
     }
 }

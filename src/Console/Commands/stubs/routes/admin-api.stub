@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 
-Route::group(['middleware' => ['api', 'admin']], function () {
+Route::group(['middleware' => config('modulemanager.module_routes.admin_middleware', [])], function () {
     Route::group(['prefix' => 'admin/auth/', 'as' => 'admin.'], function () {
         Route::group(['prefix' => '$MODULE_NAME$/', 'as' => '$MODULE_NAME$.'], function () {
 

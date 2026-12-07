@@ -1,30 +1,40 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Providers;
+namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Kashefy\Modules\ModuleManagement\src\Repositories\Eloquent\BaseRepository;
-use Kashefy\Modules\ModuleManagement\src\Repositories\Eloquent\PackageManagerRepository;
-use Kashefy\Modules\ModuleManagement\src\Repositories\EloquentRepositoryInterface;
-use Kashefy\Modules\ModuleManagement\src\Repositories\PackageManagerRepositoryInterface;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
+use Kashefy\Modules\ModuleManagement\Repositories\Eloquent\BaseRepository;
+use Kashefy\Modules\ModuleManagement\Repositories\Eloquent\PackageManagerRepository;
+use Kashefy\Modules\ModuleManagement\Repositories\EloquentRepositoryInterface;
+use Kashefy\Modules\ModuleManagement\Repositories\PackageManagerRepositoryInterface;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class ModuleManagerServiceProvider extends ServiceProvider
 {
-    protected $namespace;
-
     private static array $repositoryBinds = [
         [PackageManagerRepositoryInterface::class => PackageManagerRepository::class],
     ];
 
+    /**
+     * Absolute path inside the package's src directory.
+     */
+    public static function packagePath(string $path = ''): string
+    {
+        $base = dirname(__DIR__);
+
+        return $path === '' ? $base : $base . DIRECTORY_SEPARATOR . ltrim($path, '\\/');
+    }
+
     public function register()
     {
-        $this->namespace = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . "ModuleManagement" . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Http" . config('globals.NAMESPACE_SEPARATOR') . "Controllers" . config('globals.NAMESPACE_SEPARATOR') . "api";
+        $this->mergeConfigFrom(self::packagePath('config/manager.php'), 'modulemanager');
+
 //        if ($this->app->runningInConsole()) {
         $this->app->register(ConsoleServiceProvider::class);
 //        }
@@ -42,23 +52,28 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                self::packagePath('config/manager.php') => config_path('modulemanager.php'),
+            ], 'config');
+        }
+
+        $this->defineAbility();
 
         if (!$this->app->routesAreCached()) {
             $this->getRoutes();
         }
 
-        $this->loadMigrationsFrom(PackageManagerProvider::getModuleMigrationDir('ModuleManagement'));
+        $this->loadMigrationsFrom(self::packagePath('database/migrations'));
         //register another modules config
         $this->mergeModulesConfig();
-        $this->registerModulesProvider();
         $this->registerMiddlewares();
         $this->registerTranslationFiles(config('modulemanager')['directory']);
 
-        $viewPath = PackageManagerProvider::getModuleResourceDir('ModuleManagement') . DIRECTORY_SEPARATOR . 'views';
-        $this->registerViews(config('modulemanager')['directory'], $viewPath);
+        $this->registerViews(config('modulemanager')['directory'], self::packagePath('resources/views'));
 
         // register all modules from modules directory
-        if (Schema::hasTable('modules')) {
+        if (PackageManagerProvider::modulesTableExists()) {
             PackageManagerProvider::registerModules();
             // add modules service provider
             $this->registerModulesServiceProvider();
@@ -66,6 +81,12 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     }
 
+    /**
+     * Registers every module's provider, active or not. No longer called during boot,
+     * because it made deactivating a module ineffective.
+     *
+     * @deprecated
+     */
     public function registerModulesProvider()
     {
         $providers = PackageManagerProvider::getModulesServiceProviderClass();
@@ -83,11 +104,40 @@ class ModuleManagerServiceProvider extends ServiceProvider
     private function getRoutes(): void
     {
 //            for users routes
-        Route::prefix('{locale}/api/' . config('globals.api_version'))
-            ->middleware('pcm')
-//            ->middleware('api')
-            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version'))
-            ->group(PackageManagerProvider::getModuleRouteDir('ModuleManagement') . DIRECTORY_SEPARATOR . 'api.php');
+        Route::prefix(config('modulemanager.routes.prefix'))
+            ->middleware(self::routeMiddleware())
+            ->group(self::packagePath('routes/v1/api.php'));
+    }
+
+    /**
+     * Middleware of the module manager API: the configured middleware, then the
+     * ability check, then the locale handling.
+     */
+    public static function routeMiddleware(): array
+    {
+        $middleware = config('modulemanager.routes.middleware', []);
+
+        $ability = config('modulemanager.routes.ability');
+        if (!empty($ability)) {
+            $middleware[] = 'can:' . $ability;
+        }
+
+        $middleware[] = SetLocaleFromRoute::class;
+
+        return $middleware;
+    }
+
+    /**
+     * Deny the management ability unless the application defines it.
+     * Application providers boot after package providers and may redefine it.
+     */
+    private function defineAbility(): void
+    {
+        $ability = config('modulemanager.routes.ability');
+
+        if (!empty($ability) && !Gate::has($ability)) {
+            Gate::define($ability, fn ($user = null) => false);
+        }
     }
 
     // bind repositories
@@ -112,9 +162,6 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     private function mergeModulesConfig()
     {
-        $this->mergeConfigFrom(PackageManagerProvider::getModuleConfignDir('ModuleManagement') . DIRECTORY_SEPARATOR . 'manager.php', 'modulemanager');
-
-        $this->mergeConfigFrom(base_path('modules' . DIRECTORY_SEPARATOR . 'ModuleManagement' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'manager.php'), 'modulemanager');
         $modules = PackageManagerProvider::detectModules();
         foreach ($modules as $module) {
             if (File::exists(PackageManagerProvider::getModuleConfignDir($module) . DIRECTORY_SEPARATOR . 'config.php')) {
@@ -125,7 +172,7 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     private function registerTranslationFiles($module_dir)
     {
-        $this->loadTranslationsFrom(PackageManagerProvider::getModuleTranslationDir($module_dir), PackageManagerProvider::getModuleLowerName($module_dir));
+        $this->loadTranslationsFrom(self::packagePath('resources/lang'), PackageManagerProvider::getModuleLowerName($module_dir));
     }
 
     private function registerMiddlewares()
