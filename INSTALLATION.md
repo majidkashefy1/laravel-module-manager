@@ -4,8 +4,8 @@
 
 Before installing this package, ensure you have:
 
-- **PHP 7.4+** (PHP 8.0+ recommended)
-- **Laravel Framework** (version depends on your Laravel installation)
+- **PHP 8.0+** (Laravel 13 needs PHP 8.3+)
+- **Laravel 8 to 13** (tested on Laravel 11 and 13)
 - **Composer** installed
 - **ZipArchive PHP extension** enabled
 - **Database** configured (MySQL, PostgreSQL, SQLite, etc.)
