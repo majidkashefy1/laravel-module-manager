@@ -28,6 +28,77 @@ class PackageManagerProvider
         return self::$moduleNameSpace;
     }
 
+    // ---------------------------------------------------------------------
+    // Building blocks
+    // ---------------------------------------------------------------------
+
+    /**
+     * Path inside modules/<module>/src. Without a module, false (the historic contract of the dir getters).
+     */
+    private static function srcPath(?string $module, string ...$segments): string|false
+    {
+        return $module == null ? false : self::modulePath($module, ...$segments);
+    }
+
+    /**
+     * Path inside modules/<module>/src; without a module, inside modules/src (kept for compatibility).
+     */
+    private static function modulePath(?string $module, string ...$segments): string
+    {
+        return self::getModulesDir($module) . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, ['src', ...$segments]);
+    }
+
+    /**
+     * Namespace of modules/<module>/src[/<segments>], without a trailing backslash.
+     */
+    private static function moduleNamespace(?string $module, string ...$segments): string
+    {
+        return self::getModuleManagerConfig()['psr-4'] . implode('\\', [$module, 'src', ...$segments]);
+    }
+
+    private static function providerClass(string $module): string
+    {
+        return self::getModuleProviderNameSpace($module) . 'BaseServiceProvider';
+    }
+
+    /**
+     * Base names of the files in a directory, or "<namespace>\<filename>" when a namespace is given.
+     * Empty when the directory does not exist.
+     */
+    private static function filesIn(string|false $dir, ?string $namespace = null): array
+    {
+        if ($dir === false || !File::isDirectory($dir)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn ($file) => $namespace === null ? $file->getFilename() : $namespace . '\\' . $file->getFilenameWithoutExtension(),
+            File::allFiles($dir, true)
+        )));
+    }
+
+    private static function configFile(?string $module): string|false
+    {
+        $dir = self::srcPath($module, 'config');
+
+        return $dir === false ? false : $dir . DIRECTORY_SEPARATOR . 'config.php';
+    }
+
+    /**
+     * Modules with files whose config has "enable" set; SettingServiceProvider copies it from the database.
+     */
+    private static function enabledModules(): array
+    {
+        return array_values(array_filter(
+            self::detectModules(),
+            fn ($module) => self::moduleHasFiles($module) && !empty(self::getModuleConfig($module)['enable'])
+        ));
+    }
+
+    // ---------------------------------------------------------------------
+    // Discovery
+    // ---------------------------------------------------------------------
+
     public static function detectModules(): array
     {
         return array_values(array_diff(self::moduleDirectories(), ['ModuleManagement']));
@@ -43,7 +114,11 @@ class PackageManagerProvider
             return [];
         }
 
-        $directories = array_map('basename', File::directories($path));
+        // skips directories that cannot be modules, such as ".uninstalling-<module>"
+        $directories = array_values(array_filter(
+            array_map('basename', File::directories($path)),
+            [self::class, 'isValidModuleName']
+        ));
         sort($directories);
 
         return $directories;
@@ -63,6 +138,20 @@ class PackageManagerProvider
 
         return File::isDirectory($path) && (new \FilesystemIterator($path))->valid();
     }
+
+    public static function detectModulesName()
+    {
+        return array_map(fn ($module) => config(Str::lower($module) . '.package_name'), self::detectModules());
+    }
+
+    public static function detectModulesWithManager(): array
+    {
+        return self::moduleDirectories();
+    }
+
+    // ---------------------------------------------------------------------
+    // Database records and activation
+    // ---------------------------------------------------------------------
 
     /**
      * Rows of the modules table keyed by slug. The result is reused until flushModuleRecords() is called.
@@ -114,402 +203,31 @@ class PackageManagerProvider
         return $record !== null && (string) $record->status === '1';
     }
 
-    public static function getModulesDir(string $module_dir = null)
+    public static function detectActivatedModules(): array
     {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir;
-        }
-        return base_path() . DIRECTORY_SEPARATOR . 'modules';
+        return array_values(array_filter(
+            self::detectModules(),
+            fn ($module) => self::moduleHasFiles($module) && self::isModuleActivated($module)
+        ));
     }
 
-    public static function getModuleResourceDir(string $module_dir = null)
+    public static function detectNotActivatedModules(): array
     {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'resources';
-        }
-        return false;
+        return array_values(array_filter(self::detectModules(), fn ($module) => !self::isModuleActivated($module)));
     }
 
-    public static function getModulePublicDir(string $module_dir = null)
+    public static function getServiceProvidersModule($module): array
     {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'public';
+        if (empty($module) || !self::moduleHasFiles($module)) {
+            return [];
         }
-        return false;
-    }
 
-    public static function getModuleMiddlewareDir(string $module_dir = null)
-    {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Http' . DIRECTORY_SEPARATOR . 'Middleware';
-        }
-        return false;
-    }
-
-    public static function getModuleProviderFile(string $module_dir = null)
-    {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Providers' . DIRECTORY_SEPARATOR . 'BaseServiceProvider.php';
-        }
-        return false;
-    }
-
-    public static function getModuleServiceProviderDir(string $module_dir = null)
-    {
-        if ($module_dir != null) {
-            return base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $module_dir . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Http' . DIRECTORY_SEPARATOR . 'Middleware';
-        }
-        return false;
-    }
-
-    public static function getModuleModels($module_dir = null)
-    {
-        try {
-            $path = self::getModulesDir($module_dir);
-            $models = [];
-            $files = File::allFiles($path . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Models');// get models file
-
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $models[] = $f['basename'];
-            }
-
-            return array_filter($models);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
+        return self::isModuleActivated($module) ? [$module] : [];
     }
 
     public static function getActivatedModules(): array
     {
-        $activeModules = [];
-        foreach (self::detectModules() as $module) {
-            if (!self::moduleHasFiles($module)) {
-                continue;
-            }
-            $config = self::getModuleConfig($module);
-            if (!empty($config['enable'])) {
-                $activeModules[] = $module;
-            }
-        }
-        return $activeModules;
-    }
-
-    public static function getModuleMiddlewaresNameSpace($module)
-    {
-        if (!self::moduleHasFiles($module)) {
-            return [];
-        }
-        $config = self::getModuleConfig($module);
-        return Arr::flatten([self::getModuleMiddlewaresClass($config['directory'] ?? $module)]);
-    }
-
-    public static function getModuleLowerName($module_dir = null): string
-    {
-        return Str::lower($module_dir);
-    }
-
-    public static function getModuleTranslationDir($module_dir = null): \Illuminate\Http\JsonResponse|string
-    {
-        try {
-            $path = self::getModulesDir($module_dir);
-            return $path . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR . 'lang';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMigrationDir($module_dir)
-    {
-        try {
-            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleConfignDir($module_dir)
-    {
-        try {
-            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleRouteDir($module_dir)
-    {
-        try {
-            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . config('modulemanager.api_version', 'v1');
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleSeederDir($module_dir)
-    {
-        try {
-            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'seeders';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMigrations($module_dir = null)
-    {
-        try {
-            $migrations = [];
-            if (!File::exists(self::getModuleMigrationDir($module_dir))) {
-                return $migrations;
-            }
-            $files = File::allFiles(self::getModuleMigrationDir($module_dir), true);// get migration models file
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $migrations[] = $f['basename'];
-            }
-            return array_filter($migrations);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleSeeders($module_dir = null)
-    {
-        try {
-            $seeders = [];
-            if (!File::exists(self::getModuleSeederDir($module_dir))) {
-                return $seeders;
-            }
-            $files = File::allFiles(self::getModuleSeederDir($module_dir), true);// get seeders models file
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $seeders[] = $f['basename'];
-            }
-            return array_filter($seeders);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleSeedersClass($module_dir = null)
-    {
-        try {
-            $seeders = [];
-            if (!File::exists(self::getModuleSeederDir($module_dir))) {
-                return $seeders;
-            }
-            $files = File::allFiles(self::getModuleSeederDir($module_dir), true);// get seeders models file
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $seeders[] = self::getModuleSeederNameSpace($module_dir) . '\\' . $f['filename'];
-            }
-
-            return array_filter($seeders);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMiddlewaresClass($module_dir = null)
-    {
-        try {
-            $middlewares = [];
-            if (!File::exists(self::getModuleMiddlewareDir($module_dir))) {
-                return $middlewares;
-            }
-            $files = File::allFiles(self::getModuleMiddlewareDir($module_dir), true);
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $middlewares[] = self::getModuleMiddlewareNameSpace($module_dir) . '\\' . $f['filename'];
-            }
-            return array_filter($middlewares);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModulesServiceProviderClass()
-    {
-        try {
-            $providers = [];
-            foreach (self::detectModules() as $module) {
-                if (!File::exists(self::getModuleProviderFile($module))) {
-                    continue;
-                }
-                $providers[] = self::getModuleProviderNameSpace($module) . 'BaseServiceProvider';
-            }
-            return array_filter($providers);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMigrationsClass($module_dir = null)
-    {
-        try {
-            $seeders = [];
-            if (!File::exists(self::getModuleSeederDir($module_dir))) {
-                return $seeders;
-            }
-            $files = File::allFiles(self::getModuleSeederDir($module_dir), true);// get seeders models file
-            foreach ($files as $file) {
-                $f = pathinfo($file);
-                $seeders[] = self::getModuleSeederNameSpace($module_dir) . '\\' . $f['filename'];
-            }
-
-            return array_filter($seeders);
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getInstallDirModule()
-    {
-        try {
-            return base_path() . DIRECTORY_SEPARATOR . 'install';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getActivatedModulesSeeder(): array
-    {
-        $seeders = [];
-        foreach (self::detectModules() as $module) {
-            if (!self::moduleHasFiles($module)) {
-                continue;
-            }
-            $config = self::getModuleConfig($module);
-            if (!empty($config['enable'])) {
-                $seeders[] = self::getModuleSeedersClass($config['directory'] ?? $module);
-            }
-        }
-        return Arr::flatten($seeders);
-    }
-
-    public static function getModulesNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleProviderNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Providers' . '\\';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleModelNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Models' . '\\';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleServiceProviderNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Providers';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleSeederNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'database' . '\\' . 'seeders';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMiddlewareNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Http' . '\\' . 'Middleware';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function getModuleMigrationNameSpace($module = null)
-    {
-        try {
-            $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'database' . '\\' . 'migrations';
-        } catch (\Exception $e) {
-            return self::handleError($e);
-        }
-    }
-
-    public static function detectModulesName()
-    {
-        $modules = self::detectModules();
-        $names = [];
-
-        foreach ($modules as $module) {
-            $names[] = config(Str::lower($module) . '.package_name');
-        }
-        return $names;// like BaseModule
-    }
-
-    public static function detectModulesWithManager(): array
-    {
-        return self::moduleDirectories();
-    }
-
-    public static function getModulesServiceProviderNameSpace(): array
-    {
-        $modules = self::detectModules();
-        $serviceProviders = [];
-        foreach ($modules as $dir) {
-            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
-        }
-        return $serviceProviders;
-    }
-
-    public static function getActivatedModulesServiceProvider(): array
-    {
-        $modules = self::detectActivatedModules();
-        $serviceProviders = [];
-        foreach ($modules as $dir) {
-            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
-        }
-        return $serviceProviders;
-    }
-
-    public static function getModulesServiceProviderWithManagerNameSpace(): array
-    {
-        $modules = self::detectModulesWithManager();
-        $serviceProviders = [];
-        foreach ($modules as $dir) {
-            if ($dir == 'ModuleManagement') {
-                $serviceProviders[] = ModuleManagerServiceProvider::class;
-                continue;
-            }
-            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
-        }
-        return $serviceProviders;
-    }
-
-    public static function getModuleManagerConfig()
-    {
-        return config('modulemanager');
+        return self::enabledModules();
     }
 
     /**
@@ -522,7 +240,7 @@ class PackageManagerProvider
         $seen = [];
 
         foreach (self::detectModules() as $module) {
-            if (!File::exists(self::getModuleConfignDir($module) . DIRECTORY_SEPARATOR . 'config.php')) {
+            if (!File::exists(self::configFile($module))) {
                 continue;
             }
             $config = config(Str::lower($module));
@@ -567,14 +285,209 @@ class PackageManagerProvider
         self::flushModuleRecords();
     }
 
+    // ---------------------------------------------------------------------
+    // Paths
+    // ---------------------------------------------------------------------
+
+    public static function getModulesDir(?string $module_dir = null)
+    {
+        $base = base_path() . DIRECTORY_SEPARATOR . 'modules';
+
+        return $module_dir != null ? $base . DIRECTORY_SEPARATOR . $module_dir : $base;
+    }
+
+    public static function getModuleResourceDir(?string $module_dir = null)
+    {
+        return self::srcPath($module_dir, 'resources');
+    }
+
+    public static function getModulePublicDir(?string $module_dir = null)
+    {
+        return self::srcPath($module_dir, 'public');
+    }
+
+    public static function getModuleMiddlewareDir(?string $module_dir = null)
+    {
+        return self::srcPath($module_dir, 'Http', 'Middleware');
+    }
+
+    public static function getModuleProviderFile(?string $module_dir = null)
+    {
+        return self::srcPath($module_dir, 'Providers', 'BaseServiceProvider.php');
+    }
+
+    public static function getModuleServiceProviderDir(?string $module_dir = null)
+    {
+        return self::srcPath($module_dir, 'Providers');
+    }
+
+    public static function getModuleTranslationDir($module_dir = null): string
+    {
+        return self::modulePath($module_dir, 'resources', 'lang');
+    }
+
+    public static function getModuleMigrationDir($module_dir)
+    {
+        return self::modulePath($module_dir, 'database', 'migrations');
+    }
+
+    public static function getModuleConfignDir($module_dir)
+    {
+        return self::modulePath($module_dir, 'config');
+    }
+
+    public static function getModuleRouteDir($module_dir)
+    {
+        return self::modulePath($module_dir, 'routes', config('modulemanager.api_version', 'v1'));
+    }
+
+    public static function getModuleSeederDir($module_dir)
+    {
+        return self::modulePath($module_dir, 'database', 'seeders');
+    }
+
+    public static function getInstallDirModule()
+    {
+        return base_path() . DIRECTORY_SEPARATOR . 'install';
+    }
+
+    // ---------------------------------------------------------------------
+    // Files and class names
+    // ---------------------------------------------------------------------
+
+    public static function getModuleModels($module_dir = null)
+    {
+        return self::filesIn(self::modulePath($module_dir, 'Models'));
+    }
+
+    public static function getModuleMigrations($module_dir = null)
+    {
+        return self::filesIn(self::getModuleMigrationDir($module_dir));
+    }
+
+    public static function getModuleSeeders($module_dir = null)
+    {
+        return self::filesIn(self::getModuleSeederDir($module_dir));
+    }
+
+    public static function getModuleSeedersClass($module_dir = null)
+    {
+        return self::filesIn(self::getModuleSeederDir($module_dir), self::getModuleSeederNameSpace($module_dir));
+    }
+
+    public static function getModuleMiddlewaresClass($module_dir = null)
+    {
+        return self::filesIn(self::getModuleMiddlewareDir($module_dir), self::getModuleMiddlewareNameSpace($module_dir));
+    }
+
+    public static function getModuleMigrationsClass($module_dir = null)
+    {
+        return self::filesIn(self::getModuleMigrationDir($module_dir), self::getModuleMigrationNameSpace($module_dir));
+    }
+
+    public static function getModuleMiddlewaresNameSpace($module)
+    {
+        if (!self::moduleHasFiles($module)) {
+            return [];
+        }
+
+        return self::getModuleMiddlewaresClass(self::getModuleConfig($module)['directory'] ?? $module);
+    }
+
+    public static function getActivatedModulesSeeder(): array
+    {
+        return Arr::flatten(array_map(
+            fn ($module) => self::getModuleSeedersClass(self::getModuleConfig($module)['directory'] ?? $module),
+            self::enabledModules()
+        ));
+    }
+
+    // ---------------------------------------------------------------------
+    // Namespaces and service providers
+    // ---------------------------------------------------------------------
+
+    public static function getModuleLowerName($module_dir = null): string
+    {
+        return Str::lower($module_dir);
+    }
+
+    public static function getModulesNameSpace($module = null)
+    {
+        return self::moduleNamespace($module) . '\\';
+    }
+
+    public static function getModuleProviderNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'Providers') . '\\';
+    }
+
+    public static function getModuleModelNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'Models') . '\\';
+    }
+
+    public static function getModuleServiceProviderNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'Providers');
+    }
+
+    public static function getModuleSeederNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'database', 'seeders');
+    }
+
+    public static function getModuleMiddlewareNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'Http', 'Middleware');
+    }
+
+    public static function getModuleMigrationNameSpace($module = null)
+    {
+        return self::moduleNamespace($module, 'database', 'migrations');
+    }
+
+    public static function getModulesServiceProviderClass()
+    {
+        return array_values(array_map(
+            [self::class, 'providerClass'],
+            array_filter(self::detectModules(), fn ($module) => File::exists(self::getModuleProviderFile($module)))
+        ));
+    }
+
+    public static function getModulesServiceProviderNameSpace(): array
+    {
+        return array_map([self::class, 'providerClass'], self::detectModules());
+    }
+
+    public static function getActivatedModulesServiceProvider(): array
+    {
+        return array_map([self::class, 'providerClass'], self::detectActivatedModules());
+    }
+
+    public static function getModulesServiceProviderWithManagerNameSpace(): array
+    {
+        return array_map(
+            fn ($dir) => $dir === 'ModuleManagement' ? ModuleManagerServiceProvider::class : self::providerClass($dir),
+            self::detectModulesWithManager()
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Config
+    // ---------------------------------------------------------------------
+
+    public static function getModuleManagerConfig()
+    {
+        return config('modulemanager');
+    }
+
     public static function getModuleConfig($module_dir_name = null)
     {
         if (app()->runningUnitTests()) {
             return config(Str::lower($module_dir_name));
         }
 
-        $configExists = File::exists(base_path('modules' . DIRECTORY_SEPARATOR . $module_dir_name . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'config.php'));
-        return (is_null($module_dir_name) || !$configExists) ? null : config(Str::lower($module_dir_name));
+        return File::exists(self::configFile($module_dir_name)) ? config(Str::lower($module_dir_name)) : null;
     }
 
     public static function setModuleConfigByKey($module_dir_name, $keys = '', $value = '')
@@ -582,41 +495,11 @@ class PackageManagerProvider
         if (app()->runningUnitTests()) {
             return config(Str::lower($module_dir_name));
         }
-        if ($module_dir_name == null || !File::exists(base_path('modules' . DIRECTORY_SEPARATOR . $module_dir_name . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'config.php'))) {
+        if (!File::exists(self::configFile($module_dir_name))) {
             return null;
         }
+
         return empty($keys) ? config(Str::lower($module_dir_name)) : config()->set(Str::lower($module_dir_name) . '.' . $keys, $value);
-    }
-
-    public static function detectActivatedModules(): array
-    {
-        $activated = [];
-        foreach (self::detectModules() as $module) {
-            if (self::moduleHasFiles($module) && self::isModuleActivated($module)) {
-                $activated[] = $module;
-            }
-        }
-        return $activated;
-    }
-
-    public static function getServiceProvidersModule($module): array
-    {
-        if (empty($module) || !self::moduleHasFiles($module)) {
-            return [];
-        }
-
-        return self::isModuleActivated($module) ? [$module] : [];
-    }
-
-    public static function detectNotActivatedModules(): array
-    {
-        $notActivated = [];
-        foreach (self::detectModules() as $module) {
-            if (!self::isModuleActivated($module)) {
-                $notActivated[] = $module;
-            }
-        }
-        return $notActivated;
     }
 
     public static function removeModuleDirectory($directory)

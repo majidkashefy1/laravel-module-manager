@@ -53,26 +53,15 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
 
     public function activeModule(string $slug): JsonResponse
     {
-        try {
-            $model = $this->findModule($slug);
-            if (!$model) {
-                return $this->moduleNotFound();
-            }
-            $model->update([
-                'status' => '1'
-            ]);
-            PackageManagerProvider::flushModuleRecords();
-
-            $modulesResponse = ModuleManagerResource::make($model);
-
-            $this->onActivated($model->directory);
-            return $this->success(__('modulemanagement::admin.activebyslug'), $modulesResponse, Response::HTTP_OK);
-        } catch (\Exception $e) {
-            return $this::handleError($e);
-        }
+        return $this->setStatus($slug, '1', 'active', 'modulemanagement::admin.activebyslug');
     }
 
     public function inActiveModule(string $slug): JsonResponse
+    {
+        return $this->setStatus($slug, '0', 'inActive', 'modulemanagement::admin.inactivebyslug');
+    }
+
+    private function setStatus(string $slug, string $status, string $hook, string $message): JsonResponse
     {
         try {
             $model = $this->findModule($slug);
@@ -80,16 +69,12 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
                 return $this->moduleNotFound();
             }
 
-            $model->update([
-                'status' => '0'
-            ]);
+            $model->update(['status' => $status]);
             PackageManagerProvider::flushModuleRecords();
 
-            $modulesResponse = ModuleManagerResource::make($model);
+            $this->onOccurredModule($model->directory, $hook);
 
-            $this->onInActivated($model->directory);
-
-            return $this->success(__('modulemanagement::admin.inactivebyslug'), $modulesResponse, Response::HTTP_OK);
+            return $this->success(__($message), ModuleManagerResource::make($model), Response::HTTP_OK);
         } catch (\Exception $e) {
             return $this::handleError($e);
         }
@@ -121,10 +106,9 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
                 return $this->error(__('modulemanagement::admin.invalidarchive'), Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
-            // migration tables
-            $this->migrateModuleTables($name);
+            Artisan::call('module:table-migrate', ['module' => $name]);
             PackageManagerProvider::flushModuleRecords();
-            $installed = $this->onInstalled($name);
+            $installed = $this->onOccurredModule($name, 'install');
 
             if (is_array($installed)) {
                 $errors = $installed;
@@ -159,19 +143,34 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
                 return $this->error(__('modulemanagement::admin.cannotuninstall'), Response::HTTP_BAD_REQUEST, false, 0, ['dependencies' => $config['dependencies']]);
             }
 
-            // drop tables
-            $this->dropModuleTables($model->directory);
-            // delete module directory
-            $deletedDir = PackageManagerProvider::removeModuleDirectory($model->directory);
+            // the hook runs first: once the directory is moved its class can no longer be loaded
+            $this->onOccurredModule($model->directory, 'uninstall');
 
-            if (!$deletedDir) {
+            // Move the directory aside before dropping anything: the move is the step that can fail
+            // (e.g. locked files), and it leaves the module intact when it does.
+            $directory = PackageManagerProvider::getModulesDir($model->directory);
+            $trash = PackageManagerProvider::getModulesDir('.uninstalling-' . $model->directory);
+            File::deleteDirectory($trash); // leftover of an earlier uninstall whose final delete failed
+            if (!File::moveDirectory($directory, $trash)) {
                 return $this->error(__('modulemanagement::admin.erroruninstalled'), Response::HTTP_INTERNAL_SERVER_ERROR);
             }
-            // remove module form modules table.
+
+            $dropped = false;
+            try {
+                $dropped = $this->dropModuleTables($trash);
+            } finally {
+                if (!$dropped) {
+                    File::moveDirectory($trash, $directory);
+                }
+            }
+            if (!$dropped) {
+                return $this->error(__('modulemanagement::admin.erroruninstalled'), Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+
             $model->delete();
             PackageManagerProvider::flushModuleRecords();
-
-            $this->onUninstalled($model->directory);
+            // the module is uninstalled now; a leftover is hidden and removed by the next uninstall
+            File::deleteDirectory($trash);
 
             return $this->success(__('modulemanagement::admin.moduleuninstalledbyname'), [], Response::HTTP_OK);
         } catch (\Exception $e) {
@@ -189,14 +188,17 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
         return $this->error(__('modulemanagement::admin.notExistModule'), Response::HTTP_NOT_FOUND);
     }
 
-    private function dropModuleTables($module_dir): void
+    /**
+     * Roll back every migration of the module in $moduleDir (see module:table-drop). True on success.
+     */
+    private function dropModuleTables(string $moduleDir): bool
     {
-        Artisan::call('module:table-drop', ['module' => $module_dir]);
-    }
+        $path = $moduleDir . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, ['src', 'database', 'migrations']);
+        if (!File::isDirectory($path)) {
+            return true;
+        }
 
-    private function migrateModuleTables($module_dir): void
-    {
-        Artisan::call('module:table-migrate', ['module' => $module_dir]);
+        return Artisan::call('migrate:reset', ['--path' => $path, '--realpath' => true, '--force' => true]) === 0;
     }
 
     /**
@@ -241,36 +243,19 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
         return $extracted;
     }
 
-    private function onOccurredModule($name = null, $method = 'install')
+    /**
+     * Calls <method> on the module's InstallModuleFacade when its InstallModuleService defines it.
+     */
+    private function onOccurredModule(string $name, string $method)
     {
-        $installModule = 'Kashefy\\Modules\\' . $name . '\\src\\';
+        $namespace = PackageManagerProvider::getModulesNameSpace($name);
+        $service = $namespace . 'Services\InstallModuleService';
+        $facade = $namespace . 'Facades\InstallModuleFacade';
 
-        $installModuleService = $installModule . 'Services\\InstallModuleService';
-        $installModuleFacade = $installModule . 'Facades\\InstallModuleFacade';
-
-        if (class_exists($installModuleService) && method_exists(new $installModuleService, $method)) {
-            return $installModuleFacade::$method($name);
+        if (class_exists($service) && method_exists($service, $method)) {
+            return $facade::$method($name);
         }
-    }
 
-    private function onInstalled($name = null)
-    {
-        return $this->onOccurredModule($name, 'install');
+        return null;
     }
-
-    private function onInActivated($name = null)
-    {
-        return $this->onOccurredModule($name, 'inActive');
-    }
-
-    private function onActivated($name = null)
-    {
-        return $this->onOccurredModule($name, 'active');
-    }
-
-    private function onUninstalled($name = null)
-    {
-        return $this->onOccurredModule($name, 'uninstall');
-    }
-
 }

@@ -162,10 +162,10 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     private function mergeModulesConfig()
     {
-        $modules = PackageManagerProvider::detectModules();
-        foreach ($modules as $module) {
-            if (File::exists(PackageManagerProvider::getModuleConfignDir($module) . DIRECTORY_SEPARATOR . 'config.php')) {
-                $this->mergeConfigFrom(PackageManagerProvider::getModuleConfignDir($module) . DIRECTORY_SEPARATOR . 'config.php', Str::lower($module));
+        foreach (PackageManagerProvider::detectModules() as $module) {
+            $file = PackageManagerProvider::getModuleConfignDir($module) . DIRECTORY_SEPARATOR . 'config.php';
+            if (File::exists($file)) {
+                $this->mergeConfigFrom($file, Str::lower($module));
             }
         }
     }

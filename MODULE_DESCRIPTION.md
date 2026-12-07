@@ -200,7 +200,7 @@ Generated modules include:
 
 ## Requirements
 
-- PHP 8.0+ (Laravel 13 needs PHP 8.3+)
+- PHP 8.2+ (Laravel 13 needs PHP 8.3+)
 - Laravel Framework
 - Database (MySQL, PostgreSQL, SQLite, etc.)
 - Composer

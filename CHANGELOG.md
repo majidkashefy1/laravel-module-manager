@@ -4,6 +4,29 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A module's `uninstall` hook now runs before its directory is deleted; before, its class could no longer be loaded and the hook was skipped.
+- Uninstalling no longer drops a module's tables when its directory cannot be removed. The directory is first moved to `modules/.uninstalling-<module>`; tables are dropped only after that succeeds, and a failed drop moves it back.
+- `module:rename` replaces the module name as a whole word only, so `Blog` -> `News` no longer turns `BlogPost` into `NewsPost`.
+- `module:rename` moves the directory before rewriting any file, so a failed move changes nothing, and it updates the module's database row so the module keeps its activation status.
+- Module discovery skips directories whose names are not valid module names (such as `.uninstalling-<module>`).
+- `getModuleServiceProviderDir()` returns the `Providers` directory instead of `Http/Middleware`.
+- `getModuleMigrationsClass()` lists migrations instead of seeders.
+- `getModuleModels()` returns an empty array when a module has no `Models` directory, instead of a JSON error response.
+
+### Changed
+
+- `composer.json` requires PHP 8.2+ and Laravel 12 or 13, the versions the test suite runs on. It used to accept PHP 8.0 and Laravel 8 to 11, which were never tested.
+- Module service provider and install hook class names use the configured `psr-4` namespace instead of a hard-coded `Kashefy\Modules\`.
+- `PackageManagerProvider` path, namespace and file-listing helpers share one implementation; their public signatures are unchanged.
+
+### Removed
+
+- `BaseController::getPermissions()`, which called a repository method that did not exist and had no route.
+
 ## [1.0.0] - 2026-12-07
 
 First release as a standalone Composer package.

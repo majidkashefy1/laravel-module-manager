@@ -15,8 +15,6 @@ Route::group(['prefix' => 'admin/auth/', 'as' => 'admin.'], function () {
         Route::post('inactive/{slug}', [BaseController::class, 'inactiveModule'])->name('inactive.single');
         Route::post('uninstall/{slug}', [BaseController::class, 'uninstallModule'])->name('uninstall.single');
         Route::post('install/{name}', [BaseController::class, 'installModule'])->name('install.single');
-        //module permissions
-//            Route::get('permissions', [BaseController::class, 'getPermissions'])->name('get.permissions');
 
     });
 });

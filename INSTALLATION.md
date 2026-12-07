@@ -4,7 +4,7 @@
 
 Before installing this package, ensure you have:
 
-- **PHP 8.0+** (Laravel 13 needs PHP 8.3+)
+- **PHP 8.2+** (Laravel 13 needs PHP 8.3+)
 - **Laravel 12 or 13** (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
 - **Composer** installed
 - **ZipArchive PHP extension** enabled
