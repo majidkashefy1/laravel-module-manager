@@ -76,6 +76,19 @@ mkdir -p modules
 mkdir -p install
 ```
 
+Then let Composer autoload the modules. Generated modules use the namespace `Kashefy\Modules\{Module}\src\...`, so add this to your application's `composer.json` and run `composer dump-autoload`:
+
+```json
+"autoload": {
+    "psr-4": {
+        "App\\": "app/",
+        "Kashefy\\Modules\\": "modules/"
+    }
+}
+```
+
+Run `composer dump-autoload` again after creating or installing a module.
+
 ### 4. Configure Route Middleware
 
 Publish the config and make sure every middleware alias it lists exists in your application:
@@ -91,7 +104,9 @@ php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Provider
 ],
 
 'module_routes' => [
-    'middleware' => ['pcm'],
+    'middleware' => ['pcm'],                  // all routes of generated modules
+    'admin_middleware' => ['api', 'admin'],   // their admin-api.php routes
+    'client_middleware' => ['api', 'client'], // their user-api.php routes
 ],
 ```
 

@@ -4,6 +4,7 @@ namespace $NAMESPACE_SERVICE_PROVIDER$;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\BaseModuleRepositoryInterface as AdminBaseModuleRepositoryInterface;
 use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\Eloquent\BaseModuleRepository as AdminBaseModuleRepository;
@@ -57,12 +58,12 @@ class BaseServiceProvider extends ServiceProvider
     {
 //            for users routes
         Route::prefix('{locale}/api/' . config('modulemanager.api_version', 'v1'))
-            ->middleware(config('modulemanager.module_routes.middleware', []))
+            ->middleware(array_merge(config('modulemanager.module_routes.middleware', []), [SetLocaleFromRoute::class]))
             ->namespace($this->namespace . '\\' . config('modulemanager.api_version', 'v1') . '\\' .'Client')
             ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('modulemanager.api_version', 'v1') . '/user-api.php'));
 
         Route::prefix('{locale}/api/' . config('modulemanager.api_version', 'v1'))
-            ->middleware(config('modulemanager.module_routes.middleware', []))
+            ->middleware(array_merge(config('modulemanager.module_routes.middleware', []), [SetLocaleFromRoute::class]))
             ->namespace($this->namespace . '\\' . config('modulemanager.api_version', 'v1') . '\\' .'Admin')
             ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('modulemanager.api_version', 'v1') . '/admin-api.php'));
     }

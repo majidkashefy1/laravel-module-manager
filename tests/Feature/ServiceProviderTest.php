@@ -68,6 +68,22 @@ class ServiceProviderTest extends TestCase
         $this->assertFalse((new EventServiceProvider($this->app))->shouldDiscoverEvents());
     }
 
+    public function test_an_unreachable_database_is_treated_as_no_modules_table(): void
+    {
+        config()->set('database.connections.broken', [
+            'driver' => 'sqlite',
+            'database' => '/nonexistent/directory/database.sqlite',
+            'prefix' => '',
+        ]);
+        config()->set('database.default', 'broken');
+        PackageManagerProvider::flushModuleRecords();
+
+        $this->assertFalse(PackageManagerProvider::modulesTableExists());
+        $this->assertTrue(PackageManagerProvider::moduleRecords()->isEmpty());
+
+        config()->set('database.default', 'testing');
+    }
+
     public function test_application_boots_without_a_modules_directory(): void
     {
         $this->files->deleteDirectory($this->modulePath());

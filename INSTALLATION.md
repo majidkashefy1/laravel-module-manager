@@ -93,11 +93,13 @@ The package no longer needs any classes or config files from your application. T
 ],
 
 'module_routes' => [
-    'middleware' => ['pcm'],
+    'middleware' => ['pcm'],                  // all routes of generated modules
+    'admin_middleware' => ['api', 'admin'],   // their admin-api.php routes
+    'client_middleware' => ['api', 'client'], // their user-api.php routes
 ],
 ```
 
-`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Every alias listed must exist in your application, so remove or replace the ones you don't have.
+`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Only active modules have their service provider and routes loaded. Every alias listed must exist in your application, so remove or replace the ones you don't have.
 
 ### Step 5: Create Required Directories
 
@@ -111,6 +113,19 @@ mkdir -p install  # For module ZIP files
 Or manually:
 - Create `modules/` directory in `base_path()`
 - Create `install/` directory in `base_path()` (for installing modules from ZIP)
+
+Then let Composer autoload the modules. Generated modules use the namespace `Kashefy\Modules\{Module}\src\...`, so add this to your application's `composer.json` and run `composer dump-autoload`:
+
+```json
+"autoload": {
+    "psr-4": {
+        "App\\": "app/",
+        "Kashefy\\Modules\\": "modules/"
+    }
+}
+```
+
+Run `composer dump-autoload` again after creating or installing a module.
 
 ### Step 6: Set Up Authentication
 

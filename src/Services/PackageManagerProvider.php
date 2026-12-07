@@ -72,11 +72,24 @@ class PackageManagerProvider
         if (self::$moduleRecords !== null) {
             return self::$moduleRecords;
         }
-        if (!Schema::hasTable('modules')) {
+        if (!self::modulesTableExists()) {
             return new Collection();
         }
 
         return self::$moduleRecords = Module::query()->get()->keyBy('slug');
+    }
+
+    /**
+     * Whether the modules table exists. False when the database cannot be reached,
+     * e.g. while composer runs package:discover during a build.
+     */
+    public static function modulesTableExists(): bool
+    {
+        try {
+            return Schema::hasTable('modules');
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public static function flushModuleRecords(): void

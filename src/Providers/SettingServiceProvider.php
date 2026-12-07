@@ -2,7 +2,6 @@
 
 namespace Kashefy\Modules\ModuleManagement\Providers;
 
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
@@ -10,7 +9,7 @@ class SettingServiceProvider extends ServiceProvider
 {
     public function boot()
     {
-        if (Schema::hasTable('modules')) {
+        if (PackageManagerProvider::modulesTableExists()) {
             $this->setToConfigFromDB();
         }
     }

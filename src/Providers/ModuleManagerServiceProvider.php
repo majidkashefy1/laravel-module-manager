@@ -5,7 +5,6 @@ namespace Kashefy\Modules\ModuleManagement\Providers;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
@@ -65,14 +64,13 @@ class ModuleManagerServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(self::packagePath('database/migrations'));
         //register another modules config
         $this->mergeModulesConfig();
-        $this->registerModulesProvider();
         $this->registerMiddlewares();
         $this->registerTranslationFiles(config('modulemanager')['directory']);
 
         $this->registerViews(config('modulemanager')['directory'], self::packagePath('resources/views'));
 
         // register all modules from modules directory
-        if (Schema::hasTable('modules')) {
+        if (PackageManagerProvider::modulesTableExists()) {
             PackageManagerProvider::registerModules();
             // add modules service provider
             $this->registerModulesServiceProvider();
@@ -80,6 +78,12 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     }
 
+    /**
+     * Registers every module's provider, active or not. No longer called during boot,
+     * because it made deactivating a module ineffective.
+     *
+     * @deprecated
+     */
     public function registerModulesProvider()
     {
         $providers = PackageManagerProvider::getModulesServiceProviderClass();

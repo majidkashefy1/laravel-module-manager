@@ -24,10 +24,14 @@ return [
     ],
 
     /*
-     * Middleware applied to the routes of generated modules.
+     * Middleware for the routes of generated modules: 'middleware' wraps all of a
+     * module's routes, 'admin_middleware' its admin-api.php and 'client_middleware'
+     * its user-api.php routes.
      */
     'module_routes' => [
         'middleware' => ['pcm'],
+        'admin_middleware' => ['api', 'admin'],
+        'client_middleware' => ['api', 'client'],
     ],
     'migration' => ModuleManagerServiceProvider::packagePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
 
