@@ -22,7 +22,7 @@ A comprehensive Laravel package that provides a complete module management syste
 ## 📋 Requirements
 
 - PHP 8.0+ (Laravel 13 needs PHP 8.3+)
-- Laravel 8 to 13 (tested on Laravel 11, 12 and 13)
+- Laravel 12 or 13 (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
 - Composer
 - ZipArchive PHP extension
 - Database (MySQL, PostgreSQL, SQLite, etc.)

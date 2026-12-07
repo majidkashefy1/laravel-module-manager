@@ -10,14 +10,14 @@ First release as a standalone Composer package.
 
 ### Added
 
-- Support for Laravel 11, 12 and 13 (PHP 8.2+; Laravel 13 needs PHP 8.3).
+- Support for Laravel 12 and 13 (PHP 8.2+; Laravel 13 needs PHP 8.3). Laravel 11 and older are end-of-life and no longer tested.
 - Response traits `Kashefy\Modules\ModuleManagement\Traits\Responsible` and `ResponseExceptionError`, replacing the ones the host application had to provide.
 - Configuration for the API: `routes.prefix`, `routes.middleware`, `routes.ability`, and for generated modules: `module_routes.middleware`, `admin_middleware`, `client_middleware`.
 - `manage-modules` Gate ability, checked on every module manager route and denied unless the application grants it.
 - `auto_activate` option (`MODULES_AUTO_ACTIVATE`) to keep newly discovered modules inactive.
 - `SetLocaleFromRoute` middleware that applies the `{locale}` route prefix.
 - Publishable config: `php artisan vendor:publish --tag=config`.
-- Test suite on Orchestra Testbench and a GitHub Actions matrix for PHP 8.2 to 8.4 and Laravel 11 to 13.
+- Test suite on Orchestra Testbench and a GitHub Actions matrix for PHP 8.2 to 8.4 and Laravel 12 and 13.
 
 ### Changed
 
