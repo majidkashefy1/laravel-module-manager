@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `composer.json` requires PHP 8.2+ and Laravel 12 or 13, the versions the test suite runs on. It used to accept PHP 8.0 and Laravel 8 to 11, which were never tested.
 - Module service provider and install hook class names use the configured `psr-4` namespace instead of a hard-coded `Kashefy\Modules\`.
 - `PackageManagerProvider` path, namespace and file-listing helpers share one implementation; their public signatures are unchanged.
 

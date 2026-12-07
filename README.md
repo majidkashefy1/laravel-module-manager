@@ -2,8 +2,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![tests](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml/badge.svg)](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.0-blue.svg)](https://www.php.net/)
-[![Laravel Version](https://img.shields.io/badge/laravel-%3E%3D8.0-red.svg)](https://laravel.com/)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.2-blue.svg)](https://www.php.net/)
+[![Laravel Version](https://img.shields.io/badge/laravel-12%20%7C%2013-red.svg)](https://laravel.com/)
 
 A comprehensive Laravel package that provides a complete module management system for Laravel applications. Create, manage, install, activate/deactivate, and organize modules within your Laravel application using a modular architecture pattern.
 
@@ -21,7 +21,7 @@ A comprehensive Laravel package that provides a complete module management syste
 
 ## 📋 Requirements
 
-- PHP 8.0+ (Laravel 13 needs PHP 8.3+)
+- PHP 8.2+ (Laravel 13 needs PHP 8.3+)
 - Laravel 12 or 13 (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
 - Composer
 - ZipArchive PHP extension
