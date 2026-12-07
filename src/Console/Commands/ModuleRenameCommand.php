@@ -4,6 +4,8 @@ namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Str;
+use Kashefy\Modules\ModuleManagement\Models\Module;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Symfony\Component\Console\Input\InputArgument;
 
@@ -69,21 +71,57 @@ class ModuleRenameCommand extends Command
             return self::FAILURE;
         }
 
-        $files = $this->filesystem->allFiles($source, true);
+        // move first: if it fails, nothing has been changed yet
+        if (!$this->filesystem->moveDirectory($source, $target)) {
+            $this->error('the module directory could not be moved!');
+            return self::FAILURE;
+        }
+
+        // whole words only, so "Blog" -> "News" leaves "Blogger" and "BlogPost" alone
+        $pattern = '/\b' . preg_quote($this->baseName, '/') . '\b/';
+        $files = $this->filesystem->allFiles($target, true);
         $this->output->progressStart(count($files));
         foreach ($files as $file) {
-            $contents = str_replace($this->baseName, $this->targetName, $file->getContents());
-            $this->filesystem->put($file->getPathname(), $contents);
+            $contents = $file->getContents();
+            $renamed = preg_replace($pattern, $this->targetName, $contents);
+            if ($renamed !== null && $renamed !== $contents) {
+                $this->filesystem->put($file->getPathname(), $renamed);
+            }
             $this->output->progressAdvance();
         }
-        $this->filesystem->moveDirectory($source, $target);
-
         $this->output->progressFinish();
+
+        $this->renameRecord();
         $this->info('<<< completed >>>');
 
         return self::SUCCESS;
     }
 
+
+    /**
+     * Point the module's row at the new directory, keeping its activation status.
+     * Without this the next boot would delete the row and register the module as new.
+     */
+    protected function renameRecord(): void
+    {
+        if (!PackageManagerProvider::modulesTableExists()) {
+            return;
+        }
+        $record = Module::query()->where('directory', $this->baseName)->first();
+        if ($record === null) {
+            return;
+        }
+
+        $attributes = ['directory' => $this->targetName];
+        $configFile = PackageManagerProvider::getModuleConfignDir($this->targetName) . DIRECTORY_SEPARATOR . 'config.php';
+        $name = $this->filesystem->exists($configFile) ? ($this->filesystem->getRequire($configFile)['package_name'] ?? null) : null;
+        if (!empty($name)) {
+            $attributes += ['name' => $name, 'slug' => Str::slug($name)];
+        }
+
+        Module::query()->whereKey($record->getKey())->update($attributes);
+        PackageManagerProvider::flushModuleRecords();
+    }
 
     protected function getArguments()
     {

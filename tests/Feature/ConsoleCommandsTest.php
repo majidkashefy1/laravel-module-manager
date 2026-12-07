@@ -2,7 +2,9 @@
 
 namespace Kashefy\Modules\ModuleManagement\Tests\Feature;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Schema;
+use Kashefy\Modules\ModuleManagement\Models\Module;
 use Kashefy\Modules\ModuleManagement\Tests\TestCase;
 
 class ConsoleCommandsTest extends TestCase
@@ -79,6 +81,50 @@ class ConsoleCommandsTest extends TestCase
         $provider = file_get_contents($this->modulePath('News/src/Providers/BaseServiceProvider.php'));
         $this->assertStringContainsString('namespace Kashefy\\Modules\\News\\src\\Providers;', $provider);
         $this->assertStringNotContainsString('Blog', $provider);
+    }
+
+    public function test_module_rename_replaces_whole_words_only(): void
+    {
+        $this->makeModule('Blog');
+        $file = $this->modulePath('Blog/src/Models/Post.php');
+        $this->files->ensureDirectoryExists(dirname($file));
+        $this->files->put($file, '<?php namespace Kashefy\\Modules\\Blog\\src\\Models; class BlogPost {} // Blogger');
+
+        $this->artisan('module:rename', ['name' => ['Blog', 'News']])
+            ->expectsConfirmation(self::CONFIRM, 'yes')
+            ->assertExitCode(0);
+
+        $this->assertSame(
+            '<?php namespace Kashefy\\Modules\\News\\src\\Models; class BlogPost {} // Blogger',
+            file_get_contents($this->modulePath('News/src/Models/Post.php'))
+        );
+    }
+
+    public function test_module_rename_keeps_the_database_record_and_its_status(): void
+    {
+        $this->makeModule('Blog', ['package_name' => 'Blog module']);
+        Module::query()->create(['name' => 'Blog module', 'slug' => 'blog-module', 'directory' => 'Blog', 'status' => '0']);
+
+        $this->artisan('module:rename', ['name' => ['Blog', 'News']])
+            ->expectsConfirmation(self::CONFIRM, 'yes')
+            ->assertExitCode(0);
+
+        $record = Module::query()->sole();
+        $this->assertSame(['News module', 'news-module', 'News', '0'], [$record->name, $record->slug, $record->directory, (string) $record->status]);
+    }
+
+    public function test_module_rename_changes_nothing_when_the_directory_cannot_be_moved(): void
+    {
+        $this->makeModule('Blog');
+        $config = file_get_contents($this->modulePath('Blog/src/config/config.php'));
+        $this->app->instance(Filesystem::class, \Mockery::mock(Filesystem::class)->makePartial()
+            ->shouldReceive('moveDirectory')->once()->andReturnFalse()->getMock());
+
+        $this->artisan('module:rename', ['name' => ['Blog', 'News']])
+            ->expectsConfirmation(self::CONFIRM, 'yes')
+            ->assertExitCode(1);
+
+        $this->assertSame($config, file_get_contents($this->modulePath('Blog/src/config/config.php')));
     }
 
     public function test_module_rename_fails_for_unknown_module(): void
