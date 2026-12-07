@@ -28,7 +28,7 @@ class BaseServiceProvider extends ServiceProvider
 
     public function register()
     {
-        $this->namespace = "Kashefy". config('globals.NAMESPACE_SEPARATOR') ."Modules". config('globals.NAMESPACE_SEPARATOR') ."$MODULE_DIR_NAME$". config('globals.NAMESPACE_SEPARATOR') ."src". config('globals.NAMESPACE_SEPARATOR') ."Http". config('globals.NAMESPACE_SEPARATOR') ."Controllers". config('globals.NAMESPACE_SEPARATOR') ."api";
+        $this->namespace = "Kashefy". '\\' ."Modules". '\\' ."$MODULE_DIR_NAME$". '\\' ."src". '\\' ."Http". '\\' ."Controllers". '\\' ."api";
         $this->app->bind(EloquentRepositoryInterface::class, BaseRepository::class);
 
         // bind repository
@@ -56,15 +56,15 @@ class BaseServiceProvider extends ServiceProvider
     private function getRoutes(): void
     {
 //            for users routes
-        Route::prefix('{locale}/api/' . config('globals.api_version'))
-            ->middleware('pcm')
-            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version') . config('globals.NAMESPACE_SEPARATOR') .'Client')
-            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('globals.api_version') . '/user-api.php'));
+        Route::prefix('{locale}/api/' . config('modulemanager.api_version', 'v1'))
+            ->middleware(config('modulemanager.module_routes.middleware', []))
+            ->namespace($this->namespace . '\\' . config('modulemanager.api_version', 'v1') . '\\' .'Client')
+            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('modulemanager.api_version', 'v1') . '/user-api.php'));
 
-        Route::prefix('{locale}/api/' . config('globals.api_version'))
-            ->middleware('pcm')
-            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version') . config('globals.NAMESPACE_SEPARATOR') .'Admin')
-            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('globals.api_version') . '/admin-api.php'));
+        Route::prefix('{locale}/api/' . config('modulemanager.api_version', 'v1'))
+            ->middleware(config('modulemanager.module_routes.middleware', []))
+            ->namespace($this->namespace . '\\' . config('modulemanager.api_version', 'v1') . '\\' .'Admin')
+            ->group(base_path('modules/'.$this->moduleDirName.'/src/routes/api/' . config('modulemanager.api_version', 'v1') . '/admin-api.php'));
     }
 
     // bind repositories

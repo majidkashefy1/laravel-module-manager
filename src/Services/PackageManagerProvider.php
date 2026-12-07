@@ -2,8 +2,8 @@
 
 namespace Kashefy\Modules\ModuleManagement\Services;
 
-use App\Traits\Api\v1\ResponseExceptionError;
-use App\Traits\Api\v1\Responsible;
+use Kashefy\Modules\ModuleManagement\Traits\ResponseExceptionError;
+use Kashefy\Modules\ModuleManagement\Traits\Responsible;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -162,7 +162,7 @@ class PackageManagerProvider
     public static function getModuleRouteDir($module_dir)
     {
         try {
-            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . config('globals.api_version');
+            return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . config('modulemanager.api_version', 'v1');
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -224,7 +224,7 @@ class PackageManagerProvider
             $files = File::allFiles(self::getModuleSeederDir($module_dir), true);// get seeders models file
             foreach ($files as $file) {
                 $f = pathinfo($file);
-                $seeders[] = str_replace('/', config('globals.NAMESPACE_SEPARATOR'), self::getModuleSeederNameSpace($module_dir) . DIRECTORY_SEPARATOR . $f['filename']);
+                $seeders[] = str_replace('/', '\\', self::getModuleSeederNameSpace($module_dir) . DIRECTORY_SEPARATOR . $f['filename']);
             }
 
             return array_filter($seeders);
@@ -243,7 +243,7 @@ class PackageManagerProvider
             $files = File::allFiles(self::getModuleMiddlewareDir($module_dir), true);
             foreach ($files as $file) {
                 $f = pathinfo($file);
-                $middlewares[] = self::getModuleMiddlewareNameSpace($module_dir) . config('globals.NAMESPACE_SEPARATOR') . $f['filename'];
+                $middlewares[] = self::getModuleMiddlewareNameSpace($module_dir) . '\\' . $f['filename'];
             }
             return array_filter($middlewares);
         } catch (\Exception $e) {
@@ -320,7 +320,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR');
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -330,7 +330,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'Providers' . config('globals.NAMESPACE_SEPARATOR');
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Providers' . '\\';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -340,7 +340,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'Models' . config('globals.NAMESPACE_SEPARATOR');
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Models' . '\\';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -350,7 +350,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'Providers';
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Providers';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -360,7 +360,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'database' . config('globals.NAMESPACE_SEPARATOR') . 'seeders';
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'database' . '\\' . 'seeders';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -370,7 +370,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'Http' . config('globals.NAMESPACE_SEPARATOR') . 'Middleware';
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'Http' . '\\' . 'Middleware';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -380,7 +380,7 @@ class PackageManagerProvider
     {
         try {
             $managerConfig = self::getModuleManagerConfig();
-            return $managerConfig['psr-4'] . $module . config('globals.NAMESPACE_SEPARATOR') . 'src' . config('globals.NAMESPACE_SEPARATOR') . 'database' . config('globals.NAMESPACE_SEPARATOR') . 'migrations';
+            return $managerConfig['psr-4'] . $module . '\\' . 'src' . '\\' . 'database' . '\\' . 'migrations';
         } catch (\Exception $e) {
             return self::handleError($e);
         }
@@ -407,7 +407,7 @@ class PackageManagerProvider
         $modules = self::detectModules();
         $serviceProviders = [];
         foreach ($modules as $dir) {
-            $serviceProviders[] = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $dir . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Providers" . config('globals.NAMESPACE_SEPARATOR') . "BaseServiceProvider";
+            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
         }
         return $serviceProviders;
     }
@@ -417,7 +417,7 @@ class PackageManagerProvider
         $modules = self::detectActivatedModules();
         $serviceProviders = [];
         foreach ($modules as $dir) {
-            $serviceProviders[] = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $dir . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Providers" . config('globals.NAMESPACE_SEPARATOR') . "BaseServiceProvider";
+            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
         }
         return $serviceProviders;
     }
@@ -432,7 +432,7 @@ class PackageManagerProvider
                 $serviceProviders[] = ModuleManagerServiceProvider::class;
                 continue;
             }
-            $serviceProviders[] = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $dir . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Providers" . config('globals.NAMESPACE_SEPARATOR') . "BaseServiceProvider";
+            $serviceProviders[] = "Kashefy" . '\\' . "Modules" . '\\' . $dir . '\\' . "src" . '\\' . "Providers" . '\\' . "BaseServiceProvider";
         }
         return $serviceProviders;
     }

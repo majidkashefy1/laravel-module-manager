@@ -16,8 +16,6 @@ use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class ModuleManagerServiceProvider extends ServiceProvider
 {
-    protected $namespace;
-
     private static array $repositoryBinds = [
         [PackageManagerRepositoryInterface::class => PackageManagerRepository::class],
     ];
@@ -36,7 +34,6 @@ class ModuleManagerServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(self::packagePath('config/manager.php'), 'modulemanager');
 
-        $this->namespace = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . "ModuleManagement" . config('globals.NAMESPACE_SEPARATOR') . "Http" . config('globals.NAMESPACE_SEPARATOR') . "Controllers" . config('globals.NAMESPACE_SEPARATOR') . "api";
 //        if ($this->app->runningInConsole()) {
         $this->app->register(ConsoleServiceProvider::class);
 //        }
@@ -99,11 +96,9 @@ class ModuleManagerServiceProvider extends ServiceProvider
     private function getRoutes(): void
     {
 //            for users routes
-        Route::prefix('{locale}/api/' . config('globals.api_version'))
-            ->middleware('pcm')
-//            ->middleware('api')
-            ->namespace($this->namespace . config('globals.NAMESPACE_SEPARATOR') . config('globals.api_version'))
-            ->group(self::packagePath('routes/' . config('globals.api_version') . '/api.php'));
+        Route::prefix(config('modulemanager.routes.prefix'))
+            ->middleware(config('modulemanager.routes.middleware', []))
+            ->group(self::packagePath('routes/v1/api.php'));
     }
 
     // bind repositories

@@ -2,7 +2,7 @@
 
 namespace Kashefy\Modules\ModuleManagement\Http\Controllers\api\v1;
 
-use App\Http\Controllers\Controller;
+use Illuminate\Routing\Controller;
 use Kashefy\Modules\ModuleManagement\Repositories\PackageManagerRepositoryInterface;
 
 class BaseController extends Controller
@@ -16,8 +16,6 @@ class BaseController extends Controller
 
     public function __construct(PackageManagerRepositoryInterface $managerRepository)
     {
-        $this->middleware('auth:admin');
-
         $this->managerRepository = $managerRepository;
     }
 

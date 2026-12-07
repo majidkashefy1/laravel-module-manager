@@ -7,7 +7,28 @@ return [
     'description' => 'for manage all modules.',
     'modules' => base_path('modules'),
     'directory' => 'ModuleManagement',
-    'psr-4' => "Kashefy".config('globals.NAMESPACE_SEPARATOR')."Modules".config('globals.NAMESPACE_SEPARATOR'),
+    'psr-4' => 'Kashefy\\Modules\\',
+
+    /*
+     * API version used for module routes and route folders.
+     */
+    'api_version' => 'v1',
+
+    /*
+     * Routes of the module manager API (list, activate, install, ...).
+     * Every middleware listed here must exist in the host application.
+     */
+    'routes' => [
+        'prefix' => '{locale}/api/v1',
+        'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    ],
+
+    /*
+     * Middleware applied to the routes of generated modules.
+     */
+    'module_routes' => [
+        'middleware' => ['pcm'],
+    ],
     'migration' => ModuleManagerServiceProvider::packagePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
 
     'stubs' => [

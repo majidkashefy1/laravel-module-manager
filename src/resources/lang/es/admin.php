@@ -14,4 +14,5 @@ return [
     'moduleuninstalledbyname' => 'El módulo fue instalado.',
     'errorNetworkWithCurrency' => ':redes con :moneda existen en la base de datos.',
     'notExistModule' => 'Este módulo no existe.',
+    'servererror' => 'Algo salió mal. Por favor, inténtelo de nuevo más tarde.',
 ];

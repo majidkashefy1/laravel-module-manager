@@ -31,7 +31,7 @@ class ConsoleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->consoleNamespace= "Kashefy". config('globals.NAMESPACE_SEPARATOR') ."Modules". config('globals.NAMESPACE_SEPARATOR') ."ModuleManagement". config('globals.NAMESPACE_SEPARATOR') ."Console". config('globals.NAMESPACE_SEPARATOR') ."Commands";
+        $this->consoleNamespace= "Kashefy". '\\' ."Modules". '\\' ."ModuleManagement". '\\' ."Console". '\\' ."Commands";
         $this->commands($this->resolveCommands());
     }
 

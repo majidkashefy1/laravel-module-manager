@@ -82,89 +82,24 @@ Or manually run the migration:
 php artisan migrate --path=src/database/migrations/2021_09_29_101848_create_modules_table.php
 ```
 
-### Step 4: Create Required Application Traits
+### Step 4: Configure Route Middleware
 
-This package depends on application-specific traits. Create these in your Laravel application:
-
-#### Create `app/Traits/Api/v1/Responsible.php`:
+The package no longer needs any classes or config files from your application. The only thing to check is the middleware used by the routes. The defaults in `config/modulemanager.php` (publish it in Step 2) are:
 
 ```php
-<?php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+],
 
-namespace App\Traits\Api\v1;
-
-use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
-
-trait Responsible
-{
-    public function success(string $message, $data = [], int $statusCode = Response::HTTP_OK): JsonResponse
-    {
-        return response()->json([
-            'status' => true,
-            'message' => $message,
-            'data' => $data,
-        ], $statusCode);
-    }
-
-    public function error(string $message, int $statusCode = Response::HTTP_BAD_REQUEST, $error = true, $code = 0, $data = []): JsonResponse
-    {
-        return response()->json([
-            'status' => false,
-            'error' => $error,
-            'message' => $message,
-            'code' => $code,
-            'data' => $data,
-        ], $statusCode);
-    }
-}
+'module_routes' => [
+    'middleware' => ['pcm'],
+],
 ```
 
-#### Create `app/Traits/Api/v1/ResponseExceptionError.php`:
+`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Every alias listed must exist in your application, so remove or replace the ones you don't have.
 
-```php
-<?php
-
-namespace App\Traits\Api\v1;
-
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use Symfony\Component\HttpFoundation\Response;
-
-trait ResponseExceptionError
-{
-    public static function handleError(\Exception $e): JsonResponse
-    {
-        Log::error($e->getMessage(), [
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-            'trace' => $e->getTraceAsString()
-        ]);
-
-        return response()->json([
-            'status' => false,
-            'error' => true,
-            'message' => 'An error occurred',
-            'code' => $e->getCode() ?: Response::HTTP_INTERNAL_SERVER_ERROR,
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-```
-
-### Step 5: Configure Global Settings
-
-Add these configuration values to your `config/globals.php` or create the file:
-
-```php
-<?php
-
-return [
-    'NAMESPACE_SEPARATOR' => '\\',
-    'api_version' => 'v1',
-];
-```
-
-### Step 6: Create Required Directories
+### Step 5: Create Required Directories
 
 Create the modules directory in your project root:
 
@@ -177,11 +112,9 @@ Or manually:
 - Create `modules/` directory in `base_path()`
 - Create `install/` directory in `base_path()` (for installing modules from ZIP)
 
-### Step 7: Set Up Authentication Middleware
+### Step 6: Set Up Authentication
 
-The package uses `auth:admin` middleware. Ensure you have:
-
-1. An admin guard configured in `config/auth.php`:
+The default route middleware includes `auth:admin`, so configure an `admin` guard in `config/auth.php`:
 
 ```php
 'guards' => [
@@ -193,11 +126,9 @@ The package uses `auth:admin` middleware. Ensure you have:
 ],
 ```
 
-2. Middleware alias `pcm` (check what this middleware does in your app, or create a simple one)
+Or point `modulemanager.routes.middleware` at your own authentication middleware.
 
-3. Or modify the routes in `src/routes/v1/api.php` to use your authentication middleware
-
-### Step 8: (Optional) Install Dependencies
+### Step 7: (Optional) Install Dependencies
 
 If you're using permission management:
 
@@ -247,17 +178,9 @@ Once installed, these endpoints should be available (if authenticated as admin):
 
 ## Troubleshooting
 
-### Issue: "Class App\Traits\Api\v1\Responsible not found"
+### Issue: "Target class [pcm] does not exist" (or another middleware alias)
 
-**Solution**: Create the traits as described in Step 4.
-
-### Issue: "config('globals.NAMESPACE_SEPARATOR') returns null"
-
-**Solution**: Create `config/globals.php` with the required configuration (Step 5).
-
-### Issue: "Middleware 'pcm' not found"
-
-**Solution**: Either create the middleware or update the routes file to use a different middleware.
+**Solution**: Publish the config and adjust `routes.middleware` and `module_routes.middleware` to aliases that exist in your application (Step 4).
 
 ### Issue: "Table 'modules' doesn't exist"
 
@@ -265,11 +188,11 @@ Once installed, these endpoints should be available (if authenticated as admin):
 
 ### Issue: "Directory modules doesn't exist"
 
-**Solution**: Create the `modules/` directory in your project root (Step 6).
+**Solution**: Create the `modules/` directory in your project root (Step 5).
 
 ## Next Steps
 
-1. **Customize Configuration**: Edit `src/config/manager.php` to match your needs
+1. **Customize Configuration**: Publish and edit `config/modulemanager.php` to match your needs
 2. **Create Your First Module**: Run `php artisan module:make YourModuleName`
 3. **Explore Generated Structure**: Check the `modules/YourModuleName/` directory
 4. **Test API Endpoints**: Use Postman or similar tools to test the module management API

@@ -15,6 +15,7 @@ return
     'moduleuninstalledbyname' => 'The module was installed.',
     'errorNetworkWithCurrency' => ':networks with :currency exist in the database.',
     'notExistModule' => 'This module does not exist.',
+    'servererror' => 'Something went wrong. Please try again later.',
     'test' => 'yuyyu.',
     'auth' => [
         'details_get' => 'get detailsd.',

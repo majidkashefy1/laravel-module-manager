@@ -2,10 +2,9 @@
 
 namespace Kashefy\Modules\ModuleManagement\Repositories;
 
-use App\Repositories\EloquentRepositoryInterface as BaseEloquentRepositoryInterface;
+use Illuminate\Database\Eloquent\Model;
 
-interface EloquentRepositoryInterface extends BaseEloquentRepositoryInterface
+interface EloquentRepositoryInterface
 {
-
-
+    public function setModel(Model $model);
 }

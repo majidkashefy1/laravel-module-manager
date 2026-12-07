@@ -14,4 +14,5 @@ return [
     'moduleuninstalledbyname' => 'ماژول نصب شد.',
     'errorNetworkWithCurrency' => ':networks با :currency در دیتابیس وجود دارد.',
     'notExistModule' => 'این ماژول وجود ندارد.',
+    'servererror' => 'خطایی رخ داد. لطفاً بعداً دوباره تلاش کنید.',
 ];

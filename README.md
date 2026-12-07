@@ -76,31 +76,28 @@ mkdir -p modules
 mkdir -p install
 ```
 
-### 4. Create Application Traits
+### 4. Configure Route Middleware
 
-This package requires application-specific traits. Create:
+Publish the config and make sure every middleware alias it lists exists in your application:
 
-**`app/Traits/Api/v1/Responsible.php`** - For API responses
-**`app/Traits/Api/v1/ResponseExceptionError.php`** - For error handling
-
-See [INSTALLATION.md](INSTALLATION.md) for detailed trait implementations.
-
-### 5. Configure Global Settings
-
-Create `config/globals.php`:
-
-```php
-<?php
-
-return [
-    'NAMESPACE_SEPARATOR' => '\\',
-    'api_version' => 'v1',
-];
+```bash
+php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider" --tag="config"
 ```
 
-### 6. Set Up Authentication
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+],
 
-Configure admin authentication guard in `config/auth.php` and ensure middleware is set up.
+'module_routes' => [
+    'middleware' => ['pcm'],
+],
+```
+
+### 5. Set Up Authentication
+
+The default middleware includes `auth:admin`, so configure an `admin` guard in `config/auth.php`, or replace it with your own authentication middleware.
 
 📖 **For detailed installation instructions, see [INSTALLATION.md](INSTALLATION.md)**
 

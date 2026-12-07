@@ -2,14 +2,9 @@
 
 namespace Kashefy\Modules\ModuleManagement\Repositories\Eloquent;
 
-use FontLib\Table\Type\name;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
-use Kashefy\Modules\BtcNodeCommunicationModule\src\Models\CryptoCurrency;
-use Kashefy\Modules\BtcNodeCommunicationModule\src\Models\CryptoNetwork;
 use Kashefy\Modules\ModuleManagement\Http\Resources\ModuleManagerCollection;
 use Kashefy\Modules\ModuleManagement\Http\Resources\ModuleManagerResource;
 use Kashefy\Modules\ModuleManagement\Models\Module;
@@ -190,11 +185,11 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
     private function onOccurredModule($name = null, $method = 'install')
     {
 
-        $installModule = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $name .
-            config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR');
+        $installModule = "Kashefy" . '\\' . "Modules" . '\\' . $name .
+            '\\' . "src" . '\\';
 
-        $installModuleService = $installModule . "Services" . config('globals.NAMESPACE_SEPARATOR') . "InstallModuleService";
-        $installModuleFacade = $installModule . "Facades" . config('globals.NAMESPACE_SEPARATOR') . "InstallModuleFacade";
+        $installModuleService = $installModule . "Services" . '\\' . "InstallModuleService";
+        $installModuleFacade = $installModule . "Facades" . '\\' . "InstallModuleFacade";
 
         if (class_exists($installModuleService) && method_exists(new $installModuleService, $method)) {
             return $installModuleFacade::$method($name);
