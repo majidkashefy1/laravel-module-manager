@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A module's `uninstall` hook now runs before its directory is deleted; before, its class could no longer be loaded and the hook was skipped.
+- Uninstalling no longer drops a module's tables when its directory cannot be removed. The directory is first moved to `modules/.uninstalling-<module>`; tables are dropped only after that succeeds, and a failed drop moves it back.
+- Module discovery skips directories whose names are not valid module names (such as `.uninstalling-<module>`).
 - `getModuleServiceProviderDir()` returns the `Providers` directory instead of `Http/Middleware`.
 - `getModuleMigrationsClass()` lists migrations instead of seeders.
 - `getModuleModels()` returns an empty array when a module has no `Models` directory, instead of a JSON error response.

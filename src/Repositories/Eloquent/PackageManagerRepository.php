@@ -143,15 +143,34 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
                 return $this->error(__('modulemanagement::admin.cannotuninstall'), Response::HTTP_BAD_REQUEST, false, 0, ['dependencies' => $config['dependencies']]);
             }
 
-            // the hook runs first: once the directory is gone its class can no longer be loaded
+            // the hook runs first: once the directory is moved its class can no longer be loaded
             $this->onOccurredModule($model->directory, 'uninstall');
-            Artisan::call('module:table-drop', ['module' => $model->directory]);
 
-            if (!PackageManagerProvider::removeModuleDirectory($model->directory)) {
+            // Move the directory aside before dropping anything: the move is the step that can fail
+            // (e.g. locked files), and it leaves the module intact when it does.
+            $directory = PackageManagerProvider::getModulesDir($model->directory);
+            $trash = PackageManagerProvider::getModulesDir('.uninstalling-' . $model->directory);
+            File::deleteDirectory($trash); // leftover of an earlier uninstall whose final delete failed
+            if (!File::moveDirectory($directory, $trash)) {
                 return $this->error(__('modulemanagement::admin.erroruninstalled'), Response::HTTP_INTERNAL_SERVER_ERROR);
             }
+
+            $dropped = false;
+            try {
+                $dropped = $this->dropModuleTables($trash);
+            } finally {
+                if (!$dropped) {
+                    File::moveDirectory($trash, $directory);
+                }
+            }
+            if (!$dropped) {
+                return $this->error(__('modulemanagement::admin.erroruninstalled'), Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+
             $model->delete();
             PackageManagerProvider::flushModuleRecords();
+            // the module is uninstalled now; a leftover is hidden and removed by the next uninstall
+            File::deleteDirectory($trash);
 
             return $this->success(__('modulemanagement::admin.moduleuninstalledbyname'), [], Response::HTTP_OK);
         } catch (\Exception $e) {
@@ -167,6 +186,19 @@ class PackageManagerRepository extends BaseRepository implements PackageManagerR
     private function moduleNotFound(): JsonResponse
     {
         return $this->error(__('modulemanagement::admin.notExistModule'), Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * Roll back every migration of the module in $moduleDir (see module:table-drop). True on success.
+     */
+    private function dropModuleTables(string $moduleDir): bool
+    {
+        $path = $moduleDir . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, ['src', 'database', 'migrations']);
+        if (!File::isDirectory($path)) {
+            return true;
+        }
+
+        return Artisan::call('migrate:reset', ['--path' => $path, '--realpath' => true, '--force' => true]) === 0;
     }
 
     /**

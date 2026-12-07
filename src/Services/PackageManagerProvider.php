@@ -114,7 +114,11 @@ class PackageManagerProvider
             return [];
         }
 
-        $directories = array_map('basename', File::directories($path));
+        // skips directories that cannot be modules, such as ".uninstalling-<module>"
+        $directories = array_values(array_filter(
+            array_map('basename', File::directories($path)),
+            [self::class, 'isValidModuleName']
+        ));
         sort($directories);
 
         return $directories;

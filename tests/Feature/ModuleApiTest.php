@@ -2,7 +2,9 @@
 
 namespace Kashefy\Modules\ModuleManagement\Tests\Feature;
 
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
 use Kashefy\Modules\ModuleManagement\Models\Module;
 use Kashefy\Modules\ModuleManagement\Tests\TestCase;
@@ -117,6 +119,63 @@ class ModuleApiTest extends TestCase
 
         $this->assertDirectoryDoesNotExist($this->modulePath('Blog'));
         $this->assertNull($module->fresh());
+    }
+
+    private function addMigration(string $module, string $table, string $down): void
+    {
+        $dir = $this->modulePath($module . '/src/database/migrations');
+        $this->files->ensureDirectoryExists($dir);
+        $this->files->put($dir . '/2024_01_01_000000_create_' . $table . '_table.php', <<<PHP
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+return new class extends Migration {
+    public function up(): void { Schema::create('{$table}', fn (Blueprint \$table) => \$table->id()); }
+    public function down(): void { {$down} }
+};
+PHP);
+        $this->artisan('module:table-migrate', ['module' => $module])->assertSuccessful();
+        $this->assertTrue(Schema::hasTable($table));
+    }
+
+    public function test_uninstall_drops_the_module_tables(): void
+    {
+        $module = $this->createModule('Blog');
+        $this->addMigration('Blog', 'blog_posts', "Schema::dropIfExists('blog_posts');");
+
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))->assertOk();
+
+        $this->assertFalse(Schema::hasTable('blog_posts'));
+        $this->assertSame([], $this->files->directories($this->modulePath()));
+    }
+
+    public function test_failed_table_drop_leaves_the_module_installed(): void
+    {
+        // own module name: the migrator caches migration files by path for the whole test process
+        $module = $this->createModule('Shop');
+        $this->addMigration('Shop', 'shop_orders', "throw new RuntimeException('drop failed');");
+
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))->assertStatus(500);
+
+        $this->assertDirectoryExists($this->modulePath('Shop/src/database/migrations'));
+        $this->assertDirectoryDoesNotExist($this->modulePath('.uninstalling-Shop'));
+        $this->assertNotNull($module->fresh());
+        $this->assertTrue(Schema::hasTable('shop_orders'));
+    }
+
+    public function test_tables_are_kept_when_the_module_directory_cannot_be_removed(): void
+    {
+        $module = $this->createModule('Wiki');
+        $this->addMigration('Wiki', 'wiki_pages', "Schema::dropIfExists('wiki_pages');");
+        // e.g. a file in the module is locked
+        File::partialMock()->shouldReceive('moveDirectory')->once()->andReturnFalse();
+
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))->assertStatus(500);
+
+        $this->assertTrue(Schema::hasTable('wiki_pages'));
+        $this->assertDirectoryExists($this->modulePath('Wiki/src'));
+        $this->assertNotNull($module->fresh());
     }
 
     public function test_uninstall_hook_runs_before_the_module_directory_is_deleted(): void
