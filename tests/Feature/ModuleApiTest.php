@@ -119,6 +119,37 @@ class ModuleApiTest extends TestCase
         $this->assertNull($module->fresh());
     }
 
+    public function test_uninstall_hook_runs_before_the_module_directory_is_deleted(): void
+    {
+        $module = $this->createModule('Hooked');
+        $src = $this->modulePath('Hooked/src');
+        $namespace = 'Kashefy\\Modules\\Hooked\\src';
+        $this->files->ensureDirectoryExists($src . '/Services');
+        $this->files->ensureDirectoryExists($src . '/Facades');
+        $this->files->put($src . '/Services/InstallModuleService.php', "<?php namespace {$namespace}\\Services; class InstallModuleService { public function uninstall() {} }");
+        $this->files->put($src . '/Facades/InstallModuleFacade.php', "<?php namespace {$namespace}\\Facades; class InstallModuleFacade { public static function uninstall(\$name) { \$GLOBALS['uninstalled'] = \$name; } }");
+
+        // the module's classes load from its directory, as the host's composer autoloader would
+        $autoload = function (string $class) use ($namespace, $src) {
+            if (str_starts_with($class, $namespace . '\\')) {
+                $file = $src . '/' . str_replace('\\', '/', substr($class, strlen($namespace) + 1)) . '.php';
+                if (is_file($file)) {
+                    require $file;
+                }
+            }
+        };
+        spl_autoload_register($autoload);
+
+        try {
+            $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))->assertOk();
+        } finally {
+            spl_autoload_unregister($autoload);
+        }
+
+        $this->assertSame('Hooked', $GLOBALS['uninstalled'] ?? null);
+        $this->assertDirectoryDoesNotExist($this->modulePath('Hooked'));
+    }
+
     public function test_locale_prefix_sets_the_application_locale(): void
     {
         $module = $this->createModule('Blog');

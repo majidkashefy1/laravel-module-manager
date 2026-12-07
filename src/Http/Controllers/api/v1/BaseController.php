@@ -48,9 +48,4 @@ class BaseController extends Controller
     {
         return $this->managerRepository->installModule($name);
     }
-
-    public function getPermissions()
-    {
-        return $this->managerRepository->getPermissions();
-    }
 }

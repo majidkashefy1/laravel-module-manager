@@ -4,6 +4,24 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A module's `uninstall` hook now runs before its directory is deleted; before, its class could no longer be loaded and the hook was skipped.
+- `getModuleServiceProviderDir()` returns the `Providers` directory instead of `Http/Middleware`.
+- `getModuleMigrationsClass()` lists migrations instead of seeders.
+- `getModuleModels()` returns an empty array when a module has no `Models` directory, instead of a JSON error response.
+
+### Changed
+
+- Module service provider and install hook class names use the configured `psr-4` namespace instead of a hard-coded `Kashefy\Modules\`.
+- `PackageManagerProvider` path, namespace and file-listing helpers share one implementation; their public signatures are unchanged.
+
+### Removed
+
+- `BaseController::getPermissions()`, which called a repository method that did not exist and had no route.
+
 ## [1.0.0] - 2026-12-07
 
 First release as a standalone Composer package.
