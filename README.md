@@ -252,12 +252,8 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📝 License
 
-This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the [MIT license](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## 🙏 Credits
 
-Developed with ❤️ for the Laravel community.
-
----
-
-**Note**: This package is currently in active development. Some features may require additional configuration or custom traits in your Laravel application.
+Developed by [Majid Kashefy](https://github.com/majidkashefy1) with ❤️ for the Laravel community.

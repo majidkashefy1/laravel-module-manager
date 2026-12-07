@@ -17,7 +17,7 @@ Before installing this package, ensure you have:
 If you're publishing this as a Composer package:
 
 ```bash
-composer require your-vendor/laravel-module-manager
+composer require kashefy/laravel-module-manager
 ```
 
 ### Method 2: Install as Local Package
