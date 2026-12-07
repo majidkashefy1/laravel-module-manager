@@ -1,10 +1,10 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\database\factories;
+namespace Kashefy\Modules\ModuleManagement\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
-use Kashefy\Modules\ModuleManagement\src\Models\Module;
+use Kashefy\Modules\ModuleManagement\Models\Module;
 
 class ModuleFactory extends Factory
 {

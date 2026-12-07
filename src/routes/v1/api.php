@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Kashefy\Modules\ModuleManagement\src\Http\Controllers\api\v1\BaseController;
+use Kashefy\Modules\ModuleManagement\Http\Controllers\api\v1\BaseController;
 
 
 Route::group(['middleware' => ['api', 'admin']], function () {

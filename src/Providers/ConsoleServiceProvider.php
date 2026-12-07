@@ -1,13 +1,13 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Providers;
+namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Kashefy\Modules\ModuleManagement\src\Console\Commands\DropTableCommand;
-use Kashefy\Modules\ModuleManagement\src\Console\Commands\MigrateTableCommand;
-use Kashefy\Modules\ModuleManagement\src\Console\Commands\ModuleMakeCommand;
-use Kashefy\Modules\ModuleManagement\src\Console\Commands\ModuleRenameCommand;
+use Kashefy\Modules\ModuleManagement\Console\Commands\DropTableCommand;
+use Kashefy\Modules\ModuleManagement\Console\Commands\MigrateTableCommand;
+use Kashefy\Modules\ModuleManagement\Console\Commands\ModuleMakeCommand;
+use Kashefy\Modules\ModuleManagement\Console\Commands\ModuleRenameCommand;
 
 
 class ConsoleServiceProvider extends ServiceProvider
@@ -31,7 +31,7 @@ class ConsoleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->consoleNamespace= "Kashefy". config('globals.NAMESPACE_SEPARATOR') ."Modules". config('globals.NAMESPACE_SEPARATOR') ."ModuleManagement". config('globals.NAMESPACE_SEPARATOR') ."src". config('globals.NAMESPACE_SEPARATOR') ."Console". config('globals.NAMESPACE_SEPARATOR') ."Commands";
+        $this->consoleNamespace= "Kashefy". config('globals.NAMESPACE_SEPARATOR') ."Modules". config('globals.NAMESPACE_SEPARATOR') ."ModuleManagement". config('globals.NAMESPACE_SEPARATOR') ."Console". config('globals.NAMESPACE_SEPARATOR') ."Commands";
         $this->commands($this->resolveCommands());
     }
 

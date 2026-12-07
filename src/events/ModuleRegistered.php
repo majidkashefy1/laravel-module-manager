@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\events;
+namespace Kashefy\Modules\ModuleManagement\events;
 
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;

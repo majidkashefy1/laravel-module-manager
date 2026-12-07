@@ -1,16 +1,18 @@
 <?php
 
+use Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider;
+
 return [
     'package_name' => 'module management.',
     'description' => 'for manage all modules.',
     'modules' => base_path('modules'),
     'directory' => 'ModuleManagement',
     'psr-4' => "Kashefy".config('globals.NAMESPACE_SEPARATOR')."Modules".config('globals.NAMESPACE_SEPARATOR'),
-    'migration' => base_path('modules' . DIRECTORY_SEPARATOR . 'ModuleManagement' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations'),
+    'migration' => ModuleManagerServiceProvider::packagePath('database' . DIRECTORY_SEPARATOR . 'migrations'),
 
     'stubs' => [
 //        'enabled' => false,
-        'path' => base_path() . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . 'ModuleManagement' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Console' . DIRECTORY_SEPARATOR . 'Commands' . DIRECTORY_SEPARATOR . 'stubs',
+        'path' => ModuleManagerServiceProvider::packagePath('Console' . DIRECTORY_SEPARATOR . 'Commands' . DIRECTORY_SEPARATOR . 'stubs'),
         'files' => [
             'routes\admin-api' => 'src' . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . 'v1' . DIRECTORY_SEPARATOR . 'admin-api.php', // 'stub file location'=>'module file location'
             'routes\user-api' => 'src' . DIRECTORY_SEPARATOR . 'routes' . DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . 'v1' . DIRECTORY_SEPARATOR . 'user-api.php',

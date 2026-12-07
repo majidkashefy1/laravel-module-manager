@@ -59,7 +59,7 @@ Add to `config/app.php`:
 ```php
 'providers' => [
     // ...
-    Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider::class,
+    Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider::class,
 ],
 ```
 

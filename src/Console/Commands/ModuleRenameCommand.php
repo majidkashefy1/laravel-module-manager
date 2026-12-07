@@ -1,11 +1,12 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Console\Commands;
+namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Input\InputArgument;
@@ -99,6 +100,6 @@ class ModuleRenameCommand extends Command
         $this->structures = config('modulemanager.stubs.structures');
         $this->replacements = config('modulemanager.stubs.replacements');
         $this->moduleDirectory = base_path('modules');
-        $this->baseModuleDirectory = base_path('modules\ModuleManagement\src');
+        $this->baseModuleDirectory = ModuleManagerServiceProvider::packagePath();
     }
 }

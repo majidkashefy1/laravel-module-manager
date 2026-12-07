@@ -57,7 +57,7 @@ Add the service provider to `config/app.php`:
 ```php
 'providers' => [
     // ... other providers
-    Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider::class,
+    Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider::class,
 ],
 ```
 
@@ -66,7 +66,7 @@ Add the service provider to `config/app.php`:
 If you want to customize the configuration:
 
 ```bash
-php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\src\Providers\ModuleManagerServiceProvider" --tag="config"
+php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider" --tag="config"
 ```
 
 ### Step 3: Run Migrations

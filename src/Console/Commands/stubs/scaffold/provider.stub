@@ -4,7 +4,7 @@ namespace $NAMESPACE_SERVICE_PROVIDER$;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\BaseModuleRepositoryInterface as AdminBaseModuleRepositoryInterface;
 use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Admin\Eloquent\BaseModuleRepository as AdminBaseModuleRepository;
 use Kashefy\Modules\$MODULE_DIR_NAME$\src\Repositories\Client\BaseModuleRepositoryInterface;

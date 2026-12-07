@@ -1,13 +1,13 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\tests\Feature;
+namespace Kashefy\Modules\ModuleManagement\Tests\Feature;
 
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Kashefy\Modules\ModuleManagement\src\Models\Module;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
-use Kashefy\Modules\ModuleManagement\tests\ParentTestCase;
+use Kashefy\Modules\ModuleManagement\Models\Module;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Tests\ParentTestCase;
 
 class RouteTest extends ParentTestCase
 {

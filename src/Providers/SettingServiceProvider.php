@@ -1,11 +1,11 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Providers;
+namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
-use Kashefy\Modules\ModuleManagement\src\Models\Module;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Models\Module;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class SettingServiceProvider extends ServiceProvider
 {

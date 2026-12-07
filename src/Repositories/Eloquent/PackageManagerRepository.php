@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Repositories\Eloquent;
+namespace Kashefy\Modules\ModuleManagement\Repositories\Eloquent;
 
 use FontLib\Table\Type\name;
 use Illuminate\Http\JsonResponse;
@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Kashefy\Modules\BtcNodeCommunicationModule\src\Models\CryptoCurrency;
 use Kashefy\Modules\BtcNodeCommunicationModule\src\Models\CryptoNetwork;
-use Kashefy\Modules\ModuleManagement\src\Http\Resources\ModuleManagerCollection;
-use Kashefy\Modules\ModuleManagement\src\Http\Resources\ModuleManagerResource;
-use Kashefy\Modules\ModuleManagement\src\Models\Module;
-use Kashefy\Modules\ModuleManagement\src\Repositories\PackageManagerRepositoryInterface;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Http\Resources\ModuleManagerCollection;
+use Kashefy\Modules\ModuleManagement\Http\Resources\ModuleManagerResource;
+use Kashefy\Modules\ModuleManagement\Models\Module;
+use Kashefy\Modules\ModuleManagement\Repositories\PackageManagerRepositoryInterface;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 class PackageManagerRepository extends BaseRepository implements PackageManagerRepositoryInterface

@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Repositories;
+namespace Kashefy\Modules\ModuleManagement\Repositories;
 
 use App\Repositories\EloquentRepositoryInterface as BaseEloquentRepositoryInterface;
 

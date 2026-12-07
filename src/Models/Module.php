@@ -1,13 +1,13 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Models;
+namespace Kashefy\Modules\ModuleManagement\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Kashefy\Modules\ModuleManagement\src\database\factories\ModuleFactory;
+use Kashefy\Modules\ModuleManagement\database\factories\ModuleFactory;
 
 /**
- * Kashefy\Modules\ModuleManagement\src\Models\Module
+ * Kashefy\Modules\ModuleManagement\Models\Module
  *
  * @property int $id
  * @property string $name
@@ -17,7 +17,7 @@ use Kashefy\Modules\ModuleManagement\src\database\factories\ModuleFactory;
  * @property string $status
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @method static \Kashefy\Modules\ModuleManagement\src\database\factories\ModuleFactory factory(...$parameters)
+ * @method static \Kashefy\Modules\ModuleManagement\database\factories\ModuleFactory factory(...$parameters)
  * @method static \Illuminate\Database\Eloquent\Builder|Module newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Module newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|Module query()

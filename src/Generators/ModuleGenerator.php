@@ -1,5 +1,5 @@
 <?php
-namespace Kashefy\Modules\ModuleManagement\src\Generators;
+namespace Kashefy\Modules\ModuleManagement\Generators;
 
 class ModuleGenerator
 {

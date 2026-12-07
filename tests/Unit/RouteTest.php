@@ -1,10 +1,10 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\tests\Unit;
+namespace Kashefy\Modules\ModuleManagement\Tests\Unit;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
-use Kashefy\Modules\ModuleManagement\tests\ParentTestCase;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Tests\ParentTestCase;
 
 class RouteTest extends ParentTestCase
 {

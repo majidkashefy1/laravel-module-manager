@@ -1,11 +1,11 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Console\Commands;
+namespace Kashefy\Modules\ModuleManagement\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
-use Kashefy\Modules\ModuleManagement\src\Services\PackageManagerProvider;
+use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 
 class DropTableCommand extends Command
 {

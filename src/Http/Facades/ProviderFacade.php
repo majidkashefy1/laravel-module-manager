@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Http\Facades;
+namespace Kashefy\Modules\ModuleManagement\Http\Facades;
 
 use Illuminate\Support\Facades\Facade;
 

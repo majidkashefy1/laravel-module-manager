@@ -1,19 +1,20 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Services;
+namespace Kashefy\Modules\ModuleManagement\Services;
 
 use App\Traits\Api\v1\ResponseExceptionError;
 use App\Traits\Api\v1\Responsible;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Kashefy\Modules\ModuleManagement\src\Models\Module;
+use Kashefy\Modules\ModuleManagement\Models\Module;
+use Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider;
 
 class PackageManagerProvider
 {
     use Responsible, ResponseExceptionError;
 
-    private static $moduleNameSpace = "Kashefy\\Modules\\ModuleManagement\\src\\Console\\Commands";
+    private static $moduleNameSpace = "Kashefy\\Modules\\ModuleManagement\\Console\\Commands";
 
     public static function getModuleNameSpace()
     {
@@ -151,7 +152,6 @@ class PackageManagerProvider
 
     public static function getModuleConfignDir($module_dir)
     {
-//        base_path('modules' . DIRECTORY_SEPARATOR . 'ModuleManagement' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'manager.php')
         try {
             return self::getModulesDir($module_dir) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'config';
         } catch (\Exception $e) {
@@ -429,7 +429,7 @@ class PackageManagerProvider
         $serviceProviders = [];
         foreach ($modules as $dir) {
             if ($dir == 'ModuleManagement') {
-                $serviceProviders[] = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $dir . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Providers" . config('globals.NAMESPACE_SEPARATOR') . "ModuleManagerServiceProvider";
+                $serviceProviders[] = ModuleManagerServiceProvider::class;
                 continue;
             }
             $serviceProviders[] = "Kashefy" . config('globals.NAMESPACE_SEPARATOR') . "Modules" . config('globals.NAMESPACE_SEPARATOR') . $dir . config('globals.NAMESPACE_SEPARATOR') . "src" . config('globals.NAMESPACE_SEPARATOR') . "Providers" . config('globals.NAMESPACE_SEPARATOR') . "BaseServiceProvider";

@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\tests;
+namespace Kashefy\Modules\ModuleManagement\Tests;
 
 use App\Http\Middleware\CheckClientProfileGeneralMiddleware;
 use App\Http\Middleware\CheckClientProfileLocationMiddleware;

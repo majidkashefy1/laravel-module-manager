@@ -1,5 +1,5 @@
 <?php
-namespace Kashefy\Modules\ModuleManagement\src\Services\Responses;
+namespace Kashefy\Modules\ModuleManagement\Services\Responses;
 
 class JsonResponse
 {

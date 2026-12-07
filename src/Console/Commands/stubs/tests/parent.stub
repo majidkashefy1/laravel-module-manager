@@ -2,7 +2,7 @@
 
 namespace $NAMESPACE_TESTS$\Feature;
 
-use Kashefy\Modules\ModuleManagement\tests\ParentTestCase as ParentModuleManager;
+use Kashefy\Modules\ModuleManagement\Tests\ParentTestCase as ParentModuleManager;
 
 class ParentTestCase extends ParentModuleManager
 {

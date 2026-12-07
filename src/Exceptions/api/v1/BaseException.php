@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Exceptions\api\v1;
+namespace Kashefy\Modules\ModuleManagement\Exceptions\api\v1;
 
 use Carbon\Carbon;
 use Exception;

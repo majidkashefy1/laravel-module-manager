@@ -1,10 +1,10 @@
 <?php
-namespace Kashefy\Modules\ModuleManagement\src\Repositories\Eloquent;
+namespace Kashefy\Modules\ModuleManagement\Repositories\Eloquent;
 
 use App\Traits\Api\v1\ResponseExceptionError;
 use App\Traits\Api\v1\Responsible;
 use Illuminate\Database\Eloquent\Model;
-use Kashefy\Modules\ModuleManagement\src\Repositories\EloquentRepositoryInterface;
+use Kashefy\Modules\ModuleManagement\Repositories\EloquentRepositoryInterface;
 
 class BaseRepository implements EloquentRepositoryInterface
 {

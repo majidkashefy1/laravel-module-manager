@@ -1,6 +1,6 @@
 <?php
 
-namespace Kashefy\Modules\ModuleManagement\src\Providers;
+namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use App\Events\AcceptDeposit;
 use App\Events\LoggedIn;
@@ -9,8 +9,8 @@ use App\Events\RejectDeposit;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Kashefy\Modules\DepositWire\src\listeners\RemoveUserBankSession;
 use Kashefy\Modules\InitialDepositModule\src\listeners\InitialDepositInsert;
-use Kashefy\Modules\ModuleManagement\src\events\ModuleRegistered;
-use Kashefy\Modules\ModuleManagement\src\listeners\NotifyRegisterModules;
+use Kashefy\Modules\ModuleManagement\events\ModuleRegistered;
+use Kashefy\Modules\ModuleManagement\listeners\NotifyRegisterModules;
 use Kashefy\Modules\TicketModule\src\listeners\TestListener;
 
 class EventServiceProvider extends ServiceProvider
