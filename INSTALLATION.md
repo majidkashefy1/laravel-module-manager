@@ -140,6 +140,8 @@ Gate::define('manage-modules', fn ($user) => $user->is_admin);
 
 Guests get `401`, authenticated users without the ability get `403`.
 
+New module folders are activated as soon as they are discovered. In production, set `MODULES_AUTO_ACTIVATE=false` in `.env` so new modules stay inactive until an administrator activates them through the API. Modules that are already registered keep their state.
+
 To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
 
 ```php
