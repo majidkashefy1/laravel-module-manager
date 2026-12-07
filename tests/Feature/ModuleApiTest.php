@@ -1,0 +1,173 @@
+<?php
+
+namespace Kashefy\Modules\ModuleManagement\Tests\Feature;
+
+use Illuminate\Support\Facades\Route;
+use Kashefy\Modules\ModuleManagement\Http\Middleware\SetLocaleFromRoute;
+use Kashefy\Modules\ModuleManagement\Models\Module;
+use Kashefy\Modules\ModuleManagement\Tests\TestCase;
+use ZipArchive;
+
+class ModuleApiTest extends TestCase
+{
+    private function createModule(string $directory, string $status = '1'): Module
+    {
+        $config = $this->makeModule($directory);
+
+        return Module::query()->create([
+            'name' => $config['package_name'],
+            'slug' => str($config['package_name'])->slug()->toString(),
+            'directory' => $directory,
+            'description' => $config['description'],
+            'status' => $status,
+        ]);
+    }
+
+    private function url(string $name, array $parameters = []): string
+    {
+        return route($name, array_merge(['locale' => 'en'], $parameters));
+    }
+
+    public function test_routes_use_the_configured_prefix_and_middleware(): void
+    {
+        $route = Route::getRoutes()->getByName('admin.modules.get.all');
+
+        $this->assertNotNull($route);
+        $this->assertSame('{locale}/api/v1/admin/auth/modules', $route->uri());
+        $this->assertContains(self::TEST_MIDDLEWARE, $route->gatherMiddleware());
+        $this->assertContains(SetLocaleFromRoute::class, $route->gatherMiddleware());
+        $this->assertNotContains('auth:admin', $route->gatherMiddleware());
+
+        foreach (['get.single', 'active.single', 'inactive.single', 'uninstall.single', 'install.single'] as $name) {
+            $this->assertNotNull(Route::getRoutes()->getByName('admin.modules.' . $name), $name);
+        }
+    }
+
+    public function test_list_modules(): void
+    {
+        $this->createModule('Blog');
+        $this->createModule('Shop', '0');
+
+        $this->getJson($this->url('admin.modules.get.all'))
+            ->assertOk()
+            ->assertJson([
+                'message' => 'All modules have been displayed.',
+                'status' => 200,
+                'error' => false,
+            ])
+            ->assertJsonCount(2, 'results');
+    }
+
+    public function test_show_single_module(): void
+    {
+        $module = $this->createModule('Blog');
+
+        $this->getJson($this->url('admin.modules.get.single', ['slug' => $module->slug]))
+            ->assertOk()
+            ->assertJsonPath('results.slug', 'blog-module')
+            ->assertJsonPath('results.name', 'blog module');
+    }
+
+    public function test_unknown_module_returns_404(): void
+    {
+        $this->getJson($this->url('admin.modules.get.single', ['slug' => 'missing']))
+            ->assertNotFound()
+            ->assertJson(['status' => 404, 'error' => true, 'message' => 'This module does not exist.']);
+
+        $this->postJson($this->url('admin.modules.active.single', ['slug' => 'missing']))->assertNotFound();
+        $this->postJson($this->url('admin.modules.inactive.single', ['slug' => 'missing']))->assertNotFound();
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => 'missing']))->assertNotFound();
+    }
+
+    public function test_activate_and_deactivate_module(): void
+    {
+        $module = $this->createModule('Blog', '0');
+
+        $this->postJson($this->url('admin.modules.active.single', ['slug' => $module->slug]))
+            ->assertOk()
+            ->assertJsonPath('results.status', '1');
+        $this->assertSame('1', (string) $module->fresh()->status);
+
+        $this->postJson($this->url('admin.modules.inactive.single', ['slug' => $module->slug]))
+            ->assertOk()
+            ->assertJsonPath('results.status', '0');
+        $this->assertSame('0', (string) $module->fresh()->status);
+    }
+
+    public function test_module_with_dependencies_cannot_be_uninstalled(): void
+    {
+        $module = $this->createModule('Blog');
+        config()->set('blog.dependencies', ['Shop']);
+
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))
+            ->assertStatus(400)
+            ->assertJsonPath('results.dependencies', ['Shop']);
+
+        $this->assertDirectoryExists($this->modulePath('Blog'));
+        $this->assertNotNull($module->fresh());
+    }
+
+    public function test_uninstall_removes_directory_and_record(): void
+    {
+        $module = $this->createModule('Blog');
+
+        $this->postJson($this->url('admin.modules.uninstall.single', ['slug' => $module->slug]))
+            ->assertOk()
+            ->assertJsonPath('message', 'The module was uninstalled.');
+
+        $this->assertDirectoryDoesNotExist($this->modulePath('Blog'));
+        $this->assertNull($module->fresh());
+    }
+
+    public function test_locale_prefix_sets_the_application_locale(): void
+    {
+        $module = $this->createModule('Blog');
+
+        $this->getJson(route('admin.modules.get.single', ['locale' => 'fa', 'slug' => $module->slug]))
+            ->assertOk()
+            ->assertJsonPath('message', 'نمایش ماژول انجام شد.');
+    }
+
+    public function test_install_rejects_invalid_names(): void
+    {
+        $this->postJson($this->url('admin.modules.install.single', ['name' => 'bad.name']))
+            ->assertStatus(422);
+    }
+
+    public function test_install_reports_missing_archive(): void
+    {
+        $this->postJson($this->url('admin.modules.install.single', ['name' => 'Shop']))
+            ->assertNotFound();
+    }
+
+    public function test_install_extracts_archive(): void
+    {
+        $this->files->ensureDirectoryExists($this->app->basePath('install'));
+        $zip = new ZipArchive();
+        $zip->open($this->app->basePath('install/Shop.zip'), ZipArchive::CREATE);
+        $zip->addFromString('Shop/src/config/config.php', "<?php return ['package_name' => 'shop module', 'directory' => 'Shop'];");
+        $zip->close();
+
+        $this->postJson($this->url('admin.modules.install.single', ['name' => 'Shop']))
+            ->assertOk()
+            ->assertJsonPath('message', 'Module installed.');
+
+        $this->assertFileExists($this->modulePath('Shop/src/config/config.php'));
+    }
+
+    public function test_install_rejects_archives_that_escape_the_modules_directory(): void
+    {
+        $this->files->ensureDirectoryExists($this->app->basePath('install'));
+        $zip = new ZipArchive();
+        $zip->open($this->app->basePath('install/Evil.zip'), ZipArchive::CREATE);
+        $zip->addFromString('Evil/src/config/config.php', '<?php return [];');
+        $zip->addFromString('../escaped.php', '<?php');
+        $zip->close();
+
+        $this->postJson($this->url('admin.modules.install.single', ['name' => 'Evil']))
+            ->assertStatus(422);
+
+        $this->assertDirectoryDoesNotExist($this->modulePath('Evil'));
+        $this->assertFileDoesNotExist($this->app->basePath('escaped.php'));
+    }
+}
