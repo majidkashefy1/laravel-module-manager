@@ -1,7 +1,8 @@
 # Laravel Module Manager
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![PHP Version](https://img.shields.io/badge/php-%3E%3D7.4-blue.svg)](https://www.php.net/)
+[![tests](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml/badge.svg)](https://github.com/majidkashefy1/laravel-module-manager/actions/workflows/tests.yml)
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.0-blue.svg)](https://www.php.net/)
 [![Laravel Version](https://img.shields.io/badge/laravel-%3E%3D8.0-red.svg)](https://laravel.com/)
 
 A comprehensive Laravel package that provides a complete module management system for Laravel applications. Create, manage, install, activate/deactivate, and organize modules within your Laravel application using a modular architecture pattern.
@@ -21,7 +22,7 @@ A comprehensive Laravel package that provides a complete module management syste
 ## 📋 Requirements
 
 - PHP 8.0+ (Laravel 13 needs PHP 8.3+)
-- Laravel 8 to 13 (tested on Laravel 11 and 13)
+- Laravel 8 to 13 (tested on Laravel 11, 12 and 13)
 - Composer
 - ZipArchive PHP extension
 - Database (MySQL, PostgreSQL, SQLite, etc.)
@@ -100,7 +101,8 @@ php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Provider
 ```php
 'routes' => [
     'prefix' => '{locale}/api/v1',
-    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'middleware' => ['api', 'auth:sanctum'],
+    'ability' => 'manage-modules',
 ],
 
 'module_routes' => [
@@ -112,7 +114,25 @@ php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Provider
 
 ### 5. Set Up Authentication
 
-The default middleware includes `auth:admin`, so configure an `admin` guard in `config/auth.php`, or replace it with your own authentication middleware.
+By default the module manager API requires an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('manage-modules', fn ($user) => $user->is_admin);
+```
+
+Guests get `401`, authenticated users without the ability get `403`.
+
+To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
+
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'ability' => null,
+],
+```
 
 📖 **For detailed installation instructions, see [INSTALLATION.md](INSTALLATION.md)**
 

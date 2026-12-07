@@ -5,6 +5,7 @@ namespace Kashefy\Modules\ModuleManagement\Tests;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Gate;
 use Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider;
 use Kashefy\Modules\ModuleManagement\Services\PackageManagerProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -15,6 +16,11 @@ abstract class TestCase extends Orchestra
 
     public const TEST_MIDDLEWARE = 'module-manager-test';
 
+    /**
+     * Grant the module management ability to everyone, so feature tests can call the API.
+     */
+    protected bool $allowModuleManagement = true;
+
     protected Filesystem $files;
 
     protected function setUp(): void
@@ -23,6 +29,9 @@ abstract class TestCase extends Orchestra
 
         $this->files = new Filesystem();
         $this->app['router']->aliasMiddleware(self::TEST_MIDDLEWARE, SubstituteBindings::class);
+        if ($this->allowModuleManagement) {
+            Gate::define('manage-modules', fn ($user = null) => true);
+        }
 
         $this->beforeApplicationDestroyed(function () {
             $this->files->deleteDirectory($this->app->basePath('modules'));
@@ -45,10 +54,11 @@ abstract class TestCase extends Orchestra
             'prefix' => '',
         ]);
 
-        // the host application's middleware aliases (pcm, admin, auth:admin) do not exist here
+        // no authentication in feature tests; AuthorizationTest covers it
         $app['config']->set('modulemanager.routes', [
             'prefix' => '{locale}/api/v1',
             'middleware' => [self::TEST_MIDDLEWARE],
+            'ability' => 'manage-modules',
         ]);
 
         (new Filesystem())->ensureDirectoryExists($app->basePath('modules'));

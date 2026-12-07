@@ -17,10 +17,16 @@ return [
     /*
      * Routes of the module manager API (list, activate, install, ...).
      * Every middleware listed here must exist in the host application.
+     *
+     * 'ability' is a Gate ability checked after the middleware (via "can:").
+     * The package defines it to deny everyone; grant it in your application:
+     *     Gate::define('manage-modules', fn ($user) => $user->is_admin);
+     * Set it to null to rely on the middleware alone.
      */
     'routes' => [
         'prefix' => '{locale}/api/v1',
-        'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+        'middleware' => ['api', 'auth:sanctum'],
+        'ability' => 'manage-modules',
     ],
 
     /*

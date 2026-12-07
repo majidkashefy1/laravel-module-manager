@@ -5,7 +5,7 @@
 Before installing this package, ensure you have:
 
 - **PHP 8.0+** (Laravel 13 needs PHP 8.3+)
-- **Laravel 8 to 13** (tested on Laravel 11 and 13)
+- **Laravel 8 to 13** (tested on Laravel 11, 12 and 13)
 - **Composer** installed
 - **ZipArchive PHP extension** enabled
 - **Database** configured (MySQL, PostgreSQL, SQLite, etc.)
@@ -89,7 +89,8 @@ The package no longer needs any classes or config files from your application. T
 ```php
 'routes' => [
     'prefix' => '{locale}/api/v1',
-    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'middleware' => ['api', 'auth:sanctum'],
+    'ability' => 'manage-modules',
 ],
 
 'module_routes' => [
@@ -99,7 +100,7 @@ The package no longer needs any classes or config files from your application. T
 ],
 ```
 
-`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Only active modules have their service provider and routes loaded. Every alias listed must exist in your application, so remove or replace the ones you don't have.
+`routes` applies to the module manager API, and `module_routes` applies to the routes of generated modules. Only active modules have their service provider and routes loaded. Every alias listed must exist in your application, so remove or replace the ones you don't have. Authentication for the API is covered in Step 6.
 
 ### Step 5: Create Required Directories
 
@@ -129,19 +130,25 @@ Run `composer dump-autoload` again after creating or installing a module.
 
 ### Step 6: Set Up Authentication
 
-The default route middleware includes `auth:admin`, so configure an `admin` guard in `config/auth.php`:
+By default the module manager API requires an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
 
 ```php
-'guards' => [
-    // ... other guards
-    'admin' => [
-        'driver' => 'sanctum', // or 'session', 'jwt', etc.
-        'provider' => 'admins',
-    ],
-],
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('manage-modules', fn ($user) => $user->is_admin);
 ```
 
-Or point `modulemanager.routes.middleware` at your own authentication middleware.
+Guests get `401`, authenticated users without the ability get `403`.
+
+To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
+
+```php
+'routes' => [
+    'prefix' => '{locale}/api/v1',
+    'middleware' => ['pcm', 'api', 'admin', 'auth:admin'],
+    'ability' => null,
+],
+```
 
 ### Step 7: (Optional) Install Dependencies
 
@@ -194,6 +201,14 @@ Once installed, these endpoints should be available (if authenticated as admin):
 For `install/{name}`, the archive `base_path('install/{name}.zip')` must contain a single top-level `{name}/` folder. The module's migrations are run after extraction, and `uninstall` rolls back all of them before deleting the folder.
 
 ## Troubleshooting
+
+### Issue: The module manager API returns 401 or 403
+
+**Solution**: `401` means the request is not authenticated for the configured middleware (`auth:sanctum` by default). `403` means the user lacks the `manage-modules` ability: define it with `Gate::define()`, or set `routes.ability` to `null` (Step 6).
+
+### Issue: "Auth guard [sanctum] is not defined"
+
+**Solution**: Install Sanctum with `php artisan install:api`, or replace `auth:sanctum` in `routes.middleware` with your own authentication middleware (Step 6).
 
 ### Issue: "Target class [pcm] does not exist" (or another middleware alias)
 

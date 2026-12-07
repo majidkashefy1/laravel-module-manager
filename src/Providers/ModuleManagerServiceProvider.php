@@ -4,6 +4,7 @@ namespace Kashefy\Modules\ModuleManagement\Providers;
 
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -57,6 +58,8 @@ class ModuleManagerServiceProvider extends ServiceProvider
             ], 'config');
         }
 
+        $this->defineAbility();
+
         if (!$this->app->routesAreCached()) {
             $this->getRoutes();
         }
@@ -102,8 +105,39 @@ class ModuleManagerServiceProvider extends ServiceProvider
     {
 //            for users routes
         Route::prefix(config('modulemanager.routes.prefix'))
-            ->middleware(array_merge(config('modulemanager.routes.middleware', []), [SetLocaleFromRoute::class]))
+            ->middleware(self::routeMiddleware())
             ->group(self::packagePath('routes/v1/api.php'));
+    }
+
+    /**
+     * Middleware of the module manager API: the configured middleware, then the
+     * ability check, then the locale handling.
+     */
+    public static function routeMiddleware(): array
+    {
+        $middleware = config('modulemanager.routes.middleware', []);
+
+        $ability = config('modulemanager.routes.ability');
+        if (!empty($ability)) {
+            $middleware[] = 'can:' . $ability;
+        }
+
+        $middleware[] = SetLocaleFromRoute::class;
+
+        return $middleware;
+    }
+
+    /**
+     * Deny the management ability unless the application defines it.
+     * Application providers boot after package providers and may redefine it.
+     */
+    private function defineAbility(): void
+    {
+        $ability = config('modulemanager.routes.ability');
+
+        if (!empty($ability) && !Gate::has($ability)) {
+            Gate::define($ability, fn ($user = null) => false);
+        }
     }
 
     // bind repositories
