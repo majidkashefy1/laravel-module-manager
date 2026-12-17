@@ -5,24 +5,26 @@
 [![PHP Version](https://img.shields.io/badge/php-%3E%3D8.2-blue.svg)](https://www.php.net/)
 [![Laravel Version](https://img.shields.io/badge/laravel-12%20%7C%2013-red.svg)](https://laravel.com/)
 
-A comprehensive Laravel package that provides a complete module management system for Laravel applications. Create, manage, install, activate/deactivate, and organize modules within your Laravel application using a modular architecture pattern.
+Laravel Module Manager is a Laravel package that gives your app a complete module system. Create a module with one Artisan command, install it from a ZIP file, turn it on or off at run time, and manage all of it from a secured REST API. Each module has its own controllers, services, repositories, routes, migrations, translations, and tests, so a large app stays easy to split and maintain.
+
+**Jump to:** [Requirements](#-requirements) · [Installation](#-installation) · [Setup](#-setup) · [Quick Start](#-quick-start) · [Commands](#-available-commands) · [API Endpoints](#-api-endpoints) · [Running Tests](#-running-tests)
 
 ## ✨ Features
 
-- 🚀 **Module Scaffolding** - Generate complete module structures with Artisan commands
+- 🚀 **Module Scaffolding** - Generate a complete module structure with one Artisan command
 - 📦 **Module Lifecycle** - Install, activate, deactivate, and uninstall modules
-- 🔄 **Auto-Discovery** - Automatic module detection and registration
-- 🗄️ **Database Management** - Track modules with migrations support
-- 🌍 **Multi-Language** - Built-in internationalization support
-- 🔐 **Admin API** - RESTful API for module management
-- 🏗️ **Repository Pattern** - Clean architecture with Admin/Client separation
-- 🧪 **Testing Ready** - Built-in test structure and support
+- 🔄 **Auto-Discovery** - Modules are found and registered automatically
+- 🗄️ **Database Management** - Track modules and run their migrations
+- 🌍 **Multi-Language** - Built-in translation support for module files
+- 🔐 **Admin API** - RESTful API for module management, behind a Gate ability
+- 🏗️ **Repository Pattern** - Clean structure with Admin and Client layers
+- 🧪 **Testing Ready** - Each module gets a test folder, and the package runs on Orchestra Testbench
 - 🎯 **Event System** - Hooks for module lifecycle events
 
 ## 📋 Requirements
 
 - PHP 8.2+ (Laravel 13 needs PHP 8.3+)
-- Laravel 12 or 13 (tested in CI). Laravel 11 and older are end-of-life and every release is affected by unpatched security advisories, so Composer refuses to install them by default.
+- Laravel 12 or 13 (tested in CI). Laravel 11 and older are end-of-life and every release has unpatched security advisories, so Composer refuses to install them by default.
 - Composer
 - ZipArchive PHP extension
 - Database (MySQL, PostgreSQL, SQLite, etc.)
@@ -38,8 +40,8 @@ composer require kashefy/laravel-module-manager
 ### Manual Installation
 
 1. Clone or download this repository
-2. Copy to your Laravel project
-3. Add to `composer.json` autoload:
+2. Copy it into your Laravel project
+3. Add it to `composer.json` autoload:
 ```json
 {
     "autoload": {
@@ -53,9 +55,9 @@ composer require kashefy/laravel-module-manager
 
 ## 🔧 Setup
 
-### 1. Register Service Provider
+### 1. Register the Service Provider
 
-Add to `config/app.php`:
+Add it to `config/app.php`:
 
 ```php
 'providers' => [
@@ -88,11 +90,11 @@ Then let Composer autoload the modules. Generated modules use the namespace `Kas
 }
 ```
 
-Run `composer dump-autoload` again after creating or installing a module.
+Run `composer dump-autoload` again after you create or install a module.
 
 ### 4. Configure Route Middleware
 
-Publish the config and make sure every middleware alias it lists exists in your application:
+Publish the config file and make sure every middleware alias it lists exists in your application:
 
 ```bash
 php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Providers\ModuleManagerServiceProvider" --tag="config"
@@ -114,7 +116,7 @@ php artisan vendor:publish --provider="Kashefy\Modules\ModuleManagement\Provider
 
 ### 5. Set Up Authentication
 
-By default the module manager API requires an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
+By default the module manager API needs an authenticated user (`auth:sanctum`, run `php artisan install:api` if Sanctum is not installed) **and** the `manage-modules` Gate ability. The package defines that ability to deny everyone, so nobody can manage modules until you grant it, for example in `AppServiceProvider::boot()`:
 
 ```php
 use Illuminate\Support\Facades\Gate;
@@ -122,11 +124,11 @@ use Illuminate\Support\Facades\Gate;
 Gate::define('manage-modules', fn ($user) => $user->is_admin);
 ```
 
-Guests get `401`, authenticated users without the ability get `403`.
+Guests get `401`. Authenticated users without the ability get `403`.
 
-New module folders are activated as soon as they are discovered. In production, set `MODULES_AUTO_ACTIVATE=false` in `.env` so new modules stay inactive until an administrator activates them through the API. Modules that are already registered keep their state.
+New module folders become active as soon as they are discovered. In production, set `MODULES_AUTO_ACTIVATE=false` in `.env` so new modules stay inactive until an administrator activates them through the API. Modules that are already registered keep their state.
 
-To use your own authentication instead, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
+To use your own authentication, change `routes.middleware`, and set `routes.ability` to `null` if that middleware already checks permissions. For example, an application with an `admin` guard and `pcm`/`admin` middleware:
 
 ```php
 'routes' => [
@@ -146,7 +148,8 @@ To use your own authentication instead, change `routes.middleware`, and set `rou
 php artisan module:make BlogModule
 ```
 
-This will generate a complete module structure in `modules/BlogModule/` with:
+This creates a complete module in `modules/BlogModule/` with:
+
 - Controllers (Admin & Client)
 - Repositories
 - Services
@@ -154,7 +157,7 @@ This will generate a complete module structure in `modules/BlogModule/` with:
 - Migrations
 - Tests
 - Translations
-- And more!
+- And more
 
 ### Manage Modules via API
 
@@ -176,7 +179,7 @@ POST /{locale}/api/v1/admin/auth/modules/install/{name}
 | `php artisan module:make {name}` | Create a new module with full structure |
 | `php artisan module:rename {old} {new}` | Rename an existing module |
 | `php artisan module:table-migrate {module}` | Run migrations for a specific module |
-| `php artisan module:table-drop {module}` | Rollback migrations for a module |
+| `php artisan module:table-drop {module}` | Roll back migrations for a module |
 
 ## 🏗️ Module Structure
 
@@ -210,32 +213,32 @@ modules/
 
 ## 🔌 API Endpoints
 
-All endpoints require admin authentication:
+All endpoints need admin authentication:
 
 - `GET /{locale}/api/v1/admin/auth/modules/` - List all modules
 - `GET /{locale}/api/v1/admin/auth/modules/single/{slug}` - Get module details
-- `POST /{locale}/api/v1/admin/auth/modules/active/{slug}` - Activate module
-- `POST /{locale}/api/v1/admin/auth/modules/inactive/{slug}` - Deactivate module
-- `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install module
-- `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall module
+- `POST /{locale}/api/v1/admin/auth/modules/active/{slug}` - Activate a module
+- `POST /{locale}/api/v1/admin/auth/modules/inactive/{slug}` - Deactivate a module
+- `POST /{locale}/api/v1/admin/auth/modules/install/{name}` - Install a module
+- `POST /{locale}/api/v1/admin/auth/modules/uninstall/{slug}` - Uninstall a module
 
-The `{locale}` segment sets the application locale for the request (for example `fa`, `en`, `es`). Unknown modules return `404`, invalid module names or archives return `422`.
+The `{locale}` segment sets the application locale for the request (for example `fa`, `en`, `es`). Unknown modules return `404`. Invalid module names or archives return `422`.
 
-To install a module, place `<ModuleName>.zip` in `base_path('install')`. Every entry in the archive must be inside a top-level `<ModuleName>/` folder; archives with other paths are rejected.
+To install a module, place `<ModuleName>.zip` in `base_path('install')`. Every entry in the archive must be inside a top-level `<ModuleName>/` folder. Archives with other paths are rejected.
 
 ## 🎯 Use Cases
 
-- **Multi-Tenant Applications** - Manage feature modules per tenant
-- **Plugin Systems** - Create a plugin marketplace
-- **Feature Flags** - Enable/disable features dynamically
-- **Modular Monolith** - Break large apps into manageable modules
-- **SaaS Applications** - Module-based subscription management
+- **Multi-Tenant Applications** - Manage feature modules for each tenant
+- **Plugin Systems** - Build a plugin marketplace
+- **Feature Flags** - Turn features on and off without a deploy
+- **Modular Monolith** - Split a large app into modules
+- **SaaS Applications** - Manage plans and features as modules
 
 ## 📖 Documentation
 
-- [Installation Guide](INSTALLATION.md) - Detailed setup instructions
-- [Module Description](MODULE_DESCRIPTION.md) - Complete feature overview
-- [API Documentation](#) - API endpoint details (coming soon)
+- [Installation Guide](INSTALLATION.md) - Step-by-step setup
+- [Module Description](MODULE_DESCRIPTION.md) - Full feature overview
+- [Changelog](CHANGELOG.md) - Release notes
 
 ## 🧪 Running Tests
 
@@ -248,12 +251,12 @@ composer test
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome. Open a pull request or an issue.
 
 ## 📝 License
 
-This project is open-sourced software licensed under the [MIT license](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for release notes.
+This project is open-source software under the [MIT license](LICENSE).
 
 ## 🙏 Credits
 
-Developed by [Majid Kashefy](https://github.com/majidkashefy1) with ❤️ for the Laravel community.
+Built by [Majid Kashefi](https://github.com/majidkashefy1) with ❤️ for the Laravel community.
